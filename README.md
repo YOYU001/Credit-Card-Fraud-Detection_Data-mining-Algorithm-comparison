@@ -10,7 +10,7 @@ Fraudulent transactions are rare (well under 1% of all card transactions), so a 
 
 | Dataset | Rows | Fraud rate | Features | Source |
 |---|---|---|---|---|
-| ULB Credit Card Fraud (2013, real) | 284,807 | 0.172% | `Time`, `Amount`, `V1`–`V28` (PCA-anonymized) | [OpenML 1597](https://www.openml.org/d/1597) / [Kaggle](https://www.kaggle.com/datasets/mlg-ulb/creditcardfraud) |
+| ULB Credit Card Fraud (2013, real) | 284,807 | 0.172% | `Time`, `Amount`, `V1`–`V28` (PCA-anonymized) | [Kaggle](https://www.kaggle.com/datasets/mlg-ulb/creditcardfraud) |
 | Sparkov (simulated, 2019–2020) | ~1.85M | ~0.5% | amount, merchant category, time, location, customer age, … | [Kaggle](https://www.kaggle.com/datasets/kartik2112/fraud-detection) |
 | PaySim (optional) | ~6.3M | ~0.13% | mobile money transfers | [Kaggle](https://www.kaggle.com/datasets/ealaxi/paysim1) |
 

@@ -19,7 +19,6 @@ shap==0.51.0
 
 # Data download
 kaggle==2.2.5
-openml==0.15.2
 python-dotenv==1.2.4
 
 # Notebook, utilities, report

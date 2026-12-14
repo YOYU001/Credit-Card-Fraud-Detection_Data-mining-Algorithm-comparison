@@ -1,0 +1,98 @@
+{
+  "shape": [
+    1852394,
+    22
+  ],
+  "columns": [
+    "trans_date_trans_time",
+    "cc_num",
+    "merchant",
+    "category",
+    "amt",
+    "first",
+    "last",
+    "gender",
+    "street",
+    "city",
+    "state",
+    "zip",
+    "lat",
+    "long",
+    "city_pop",
+    "job",
+    "dob",
+    "trans_num",
+    "unix_time",
+    "merch_lat",
+    "merch_long",
+    "is_fraud"
+  ],
+  "missing_values": 0,
+  "duplicate_trans_num": 0,
+  "n_cards": 999,
+  "n_merchants": 693,
+  "n_categories": 14,
+  "n_states": 51,
+  "date_range": {
+    "test": [
+      "2020-06-21 12:14:25",
+      "2020-12-31 23:59:34"
+    ],
+    "train": [
+      "2019-01-01 00:00:18",
+      "2020-06-21 12:13:37"
+    ]
+  },
+  "unix_time_order_agreement": 0.999587,
+  "unix_time_offset_days": [
+    -2557.0,
+    -2556.0
+  ],
+  "unix_time_backward_steps_within_card": 559,
+  "same_second_ties_within_card": 44,
+  "all": {
+    "rows": 1852394,
+    "fraud": 9651,
+    "legit": 1842743,
+    "fraud_ratio_pct": 0.521
+  },
+  "train": {
+    "rows": 1296675,
+    "fraud": 7506,
+    "legit": 1289169,
+    "fraud_ratio_pct": 0.5789
+  },
+  "test": {
+    "rows": 555719,
+    "fraud": 2145,
+    "legit": 553574,
+    "fraud_ratio_pct": 0.386
+  },
+  "amount_by_class": {
+    "0": {
+      "count": 1842743.0,
+      "mean": 67.65,
+      "std": 153.55,
+      "min": 1.0,
+      "25%": 9.61,
+      "50%": 47.24,
+      "75%": 82.56,
+      "max": 28948.9
+    },
+    "1": {
+      "count": 9651.0,
+      "mean": 530.66,
+      "std": 391.03,
+      "min": 1.06,
+      "25%": 240.08,
+      "50%": 390.0,
+      "75%": 902.36,
+      "max": 1376.04
+    }
+  },
+  "age_range": [
+    13,
+    96
+  ],
+  "test_cards_seen_in_train_pct": 98.27
+}

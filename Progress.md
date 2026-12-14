@@ -9,8 +9,8 @@ Due: **2026-12-19 23:59** (Brightspace). Rules and plan: see `AGENTS.md`.
 | 0 | Read assignment, choose topic (credit card fraud detection) | ✅ Done (2026-12-13) |
 | 1 | Plan: datasets, 11 algorithms, evaluation protocol, bonus parts | ✅ Done (2026-12-13/14) |
 | 2 | Setup: git repo, `.gitignore`, conda env, `requirements.txt`, Kaggle API check, `AGENTS.md`, subagents | ✅ Done (2026-12-14) |
-| 3 | Download data (ULB from OpenML, Sparkov from Kaggle) | ⏳ Todo |
-| 4 | EDA: statistics, class ratio, time range, per-fold fraud counts | ⏳ Todo |
+| 3 | Download data (ULB and Sparkov from Kaggle): `src/download_data.py` | ✅ Done (2026-12-14) |
+| 4 | EDA: statistics, class ratio, time range, per-fold fraud counts: `src/eda.py` → `results/eda/` | ✅ Done (2026-12-14) |
 | 5 | Preprocessing + Sparkov feature engineering + future-leakage check | ⏳ Todo |
 | 6 | Baselines: 11 algorithms with TimeSeriesSplit CV + test | ⏳ Todo |
 | 7 | Advanced: imbalance methods, threshold/cost, shuffled-vs-time CV experiment, overfitting analysis | ⏳ Todo |
@@ -29,6 +29,15 @@ Due: **2026-12-19 23:59** (Brightspace). Rules and plan: see `AGENTS.md`.
 - 2026-12-14: Kaggle access via `KAGGLE_API_TOKEN` in `.env`; connection verified (HTTP 200, Sparkov files listed).
 - 2026-12-14: Conda env `data_mining_final_project` (Python 3.11); package versions pinned in `requirements.txt`, all imports verified.
 
+- 2026-12-14: ULB downloaded from Kaggle, not OpenML: the OpenML copy (id 1597) has no `Time` column.
+- 2026-12-14: Sparkov time column = `trans_date_trans_time`. `unix_time` is shifted by 2556/2557 days and steps backwards in time 559 times within cards; it is not used for ordering or as a feature. 44 same-second transactions within a card.
+- 2026-12-14: Every TimeSeriesSplit validation fold has ≥ 30 frauds for n_splits = 3, 4 and 5 on both datasets (ULB minimum 31 at n_splits=5), so **n_splits = 5** can be kept.
+
+## Key EDA facts (for the report)
+
+- ULB: 284,807 rows, 492 fraud (0.173%), 48 h, 0 missing, 1,081 duplicate rows. Time split: train 211,041 rows / 394 fraud (0.187%), test 73,766 / 98 (0.133%). Fraud median amount 9.25 vs legit 22.0. Most correlated with fraud on the train part: V17, V14, V12, V10 (negative). TimeSeriesSplit is row-based, so a few same-`Time` rows can straddle a fold boundary (no effect on fraud counts).
+- Sparkov: 1,852,394 rows, 9,651 fraud (0.521%); train 0.579%, test 0.386% (drift). 999 cards, 693 merchants, 14 categories. Fraud median amount 390 vs legit 47. Fraud concentrated 22:00–03:59 (≈1.3–2.6% vs ≈0.1% otherwise) and in shopping_net, misc_net, grocery_pos. 98.3% of test cards also appear in train. Category/hour/age breakdowns in `results/eda/sparkov/` use train+test and are descriptive only.
+
 ## Next step
 
-Write data download script (ULB via OpenML, Sparkov via Kaggle) → EDA.
+Preprocessing + Sparkov feature engineering (leakage-safe, no label) + automated future-leakage check.

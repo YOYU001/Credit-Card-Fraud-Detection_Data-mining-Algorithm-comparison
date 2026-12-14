@@ -18,7 +18,7 @@ Both bonus parts are in scope:
 
 | Dataset | Source | Notes |
 |---|---|---|
-| ULB Credit Card Fraud (2013) | OpenML id 1597 (no login); Kaggle `mlg-ulb/creditcardfraud` | 284,807 rows, 492 fraud (0.172%). Features `Time`, `Amount`, `V1`–`V28` (PCA-anonymized), label `Class`. Covers 2 days. |
+| ULB Credit Card Fraud (2013) | Kaggle `mlg-ulb/creditcardfraud` (the OpenML copy, id 1597, lacks `Time`, so do not use it) | 284,807 rows, 492 fraud (0.172%). Features `Time`, `Amount`, `V1`–`V28` (PCA-anonymized), label `Class`. Covers 2 days. |
 | Sparkov (simulated) | Kaggle `kartik2112/fraud-detection` | `fraudTrain.csv` (2019-01 → 2020-06) + `fraudTest.csv` (2020-06 → 2020-12), ~1.85M rows, ~0.5% fraud, readable features. Label `is_fraud`. |
 | PaySim (optional, 3rd) | Kaggle `ealaxi/paysim1` | Only if time allows. |
 
@@ -53,7 +53,8 @@ Data lives in `data/` (git-ignored). Download scripts must be re-runnable.
 
 ## 5. Sparkov feature engineering: no future leakage
 
-- Concatenate train + test files, sort by `cc_num`, `unix_time`, compute features, then split back at the original boundary. Models are trained only on the train period.
+- **Time column = `trans_date_trans_time`, not `unix_time`.** EDA found `unix_time` is the timestamp shifted back by 2556 or 2557 days (the shift changes around the leap day), so within cards it steps backwards in time 559 times. Do not use `unix_time` for ordering or as a feature. Within a card, 44 transactions share the same second: treat same-timestamp rows as not-past for each other.
+- Concatenate train + test files, sort by `cc_num`, `trans_date_trans_time`, compute features, then split back at the original boundary. Models are trained only on the train period.
 - Cumulative/behavioural features (card's past average amount, number of transactions in past 24h, time since previous transaction, …) may only use **strictly earlier** transactions of the same card: `groupby().shift(1)`, time-based `rolling(..., closed="left")`. Handle ties (same timestamp) so they are not counted as "past".
 - **Never use `is_fraud` in any feature** (e.g. no "past fraud count").
 - Keep an automated check: (a) recompute features for a random sample using only earlier rows and assert equality; (b) perturb future rows and assert past features are unchanged.
