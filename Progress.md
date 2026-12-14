@@ -12,7 +12,7 @@ Due: **2026-12-19 23:59** (Brightspace). Rules and plan: see `AGENTS.md`.
 | 3 | Download data (ULB and Sparkov from Kaggle): `src/download_data.py` | ✅ Done (2026-12-14) |
 | 4 | EDA: statistics, class ratio, time range, per-fold fraud counts: `src/eda.py` → `results/eda/` | ✅ Done (2026-12-14) |
 | 5 | Preprocessing + Sparkov feature engineering + future-leakage check: `src/preprocess.py`, skill `leakage-check` | ✅ Done (2026-12-14) |
-| 6 | Baselines: 11 algorithms with TimeSeriesSplit CV + test | ⏳ Todo |
+| 6 | Baselines: 11 algorithms with TimeSeriesSplit CV + test: `src/baselines.py`, skill `run-baselines` → `results/baselines/` | ✅ Done (2026-12-14) |
 | 7 | Advanced: imbalance methods, threshold/cost, shuffled-vs-time CV experiment, overfitting analysis | ⏳ Todo |
 | 8 | Case studies (TP/TN/FP/FN), feature importance | ⏳ Todo |
 | 9 | Stacking (last experiment) | ⏳ Todo |
@@ -37,6 +37,38 @@ Due: **2026-12-19 23:59** (Brightspace). Rules and plan: see `AGENTS.md`.
 - 2026-12-14: No hand-made "night" flag: the night-time fraud pattern was seen in full-data (descriptive-only) EDA, so only hour / hour_sin / hour_cos are given and the models learn it from training data.
 - 2026-12-14: Scaling, imputation, one-hot encoding and resampling are not in preprocessing; they go inside the model pipelines (fit on training folds only).
 
+- 2026-12-14: Baselines use the natural class ratio (no class weights / resampling); imbalance handling is compared in step 7.
+- 2026-12-14: Baseline protocol: TimeSeriesSplit(5) on train → best grid config by mean CV PR-AUC → threshold = max-F1 on pooled OOF scores → refit on full train → test once. ULB validation frauds per fold after dedup: 73, 52, 31, 84, 33 (Sparkov: 1054, 1031, 1091, 1363, 1225).
+- 2026-12-14: Training-row caps (random, class ratio kept; validation/test always fully scored): SVM 50k (both datasets), KNN 200k (Sparkov), AdaBoost 300k (Sparkov; depth-3 AdaBoost took 18 min per config on ULB), Autoencoder 300k (Sparkov). MLP = at most 30 epochs, stops earlier when the training loss stops improving (sklearn `tol`, 10 epochs); no validation-based early stopping.
+- 2026-12-14: Sparkov `category` one-hot is done before CV with the fixed 14-level category list (stateless); scalers stay in the pipelines.
+
+## Baseline results (step 6, test PR-AUC; CV mean ± std in brackets)
+
+Source: `results/baselines/{ulb,sparkov}/summary.md`. Test prevalence: ULB 0.0013, Sparkov 0.0039.
+
+| Model | ULB | Sparkov |
+|---|---|---|
+| Logistic Regression | 0.725 (0.701 ± 0.093) | 0.529 (0.593 ± 0.042) |
+| Naive Bayes | 0.050 (0.062 ± 0.032) | 0.254 (0.309 ± 0.049) |
+| KNN | 0.777 (0.707 ± 0.027) | 0.760 (0.789 ± 0.031) |
+| Decision Tree | 0.626 (0.696 ± 0.067) | 0.867 (0.864 ± 0.042) |
+| SVM (RBF) | 0.781 (0.647 ± 0.086) | 0.825 (0.853 ± 0.033) |
+| Random Forest | 0.794 (0.775 ± 0.047) | 0.950 (0.951 ± 0.019) |
+| AdaBoost | 0.765 (0.784 ± 0.052) | 0.927 (0.938 ± 0.016) |
+| XGBoost | 0.778 (**0.796** ± 0.043) | **0.968** (**0.970** ± 0.012) |
+| MLP | **0.798** (0.767 ± 0.051) | 0.964 (0.965 ± 0.014) |
+| Isolation Forest | 0.068 (0.172 ± 0.178) | 0.230 (0.297 ± 0.073) |
+| Autoencoder | 0.090 (0.175 ± 0.193) | 0.208 (0.263 ± 0.052) |
+
+Observations:
+- Ensembles of trees and the MLP lead on both datasets; Sparkov scores are much higher, plausibly thanks to the card-history features (to be checked with SHAP in step 8).
+- On ULB the top 6 models are within 0.033 test PR-AUC (MLP 0.798 … AdaBoost 0.765), the same order as most CV stds (0.03–0.09): no clear winner with only 97 test frauds.
+- Sparkov per-fold CV PR-AUC: fold 5 > fold 1 for all 11 models; monotone non-decreasing for KNN, DT, SVM, RF, AdaBoost, XGBoost, MLP. NOT purely a data-size effect: SVM (50k), KNN (~200k), AdaBoost and AE (300k from fold 2) train on capped rows, and validation prevalence also rises (0.49% → 0.63% in fold 4). A clean data-size effect needs the step-7 learning curves (fixed validation set).
+- ROC-AUC is misleading: Naive Bayes on ULB has ROC-AUC 0.962 but PR-AUC 0.050; accuracy is ≥ 0.98 for every model (≥ 0.99 for all but ULB Naive Bayes).
+- Unsupervised detectors are far below supervised ones; unstable across folds on ULB.
+- Threshold transfer problem: the max-F1 threshold chosen on pooled OOF scores gives Isolation Forest on ULB 0 TP on test (P = R = 0). Step 7 compares threshold rules (per-fold stability, cost-based, alert-rate) using the saved scores in `data/predictions/`.
+- Each result json stores a protocol fingerprint (grid, caps, data hash, fixed estimator params, seed, folds, threshold rule) and per-fit convergence info. Convergence: MLP hits the 30-epoch cap on ULB (refit + 4/5 folds) and in Sparkov folds 1–3 (refit stopped at 20 epochs); the ULB autoencoder hits its 100-epoch cap in 4/5 folds; LR and SVM converged everywhere (report MLP as a fixed training budget). ULB was re-run with this code version for consistency, giving identical numbers to the first run (first-run log kept as `logs/baselines_ulb_v1.log`, git-ignored).
+
 ## Features (for the report)
 
 - **ULB (32)**: V1–V28, `log_amount` = log(1+Amount), `hour`, `hour_sin`, `hour_cos` (from Time mod 86,400 s).
@@ -55,4 +87,4 @@ Due: **2026-12-19 23:59** (Brightspace). Rules and plan: see `AGENTS.md`.
 
 ## Next step
 
-Baselines: 11 algorithms with TimeSeriesSplit(5) CV on train + one final test evaluation, per AGENTS.md §4.
+Step 7 (advanced): imbalance methods (class_weight, undersampling, SMOTE, ADASYN inside imblearn pipelines) on selected models; threshold rules incl. cost-based (from saved OOF/test scores); shuffled StratifiedKFold vs TimeSeriesSplit on Sparkov; learning curves.

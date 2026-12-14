@@ -1,0 +1,295 @@
+{
+  "model": "svm",
+  "label": "SVM (RBF)",
+  "kind": "supervised",
+  "dataset": "ulb",
+  "protocol": {
+    "grid": [
+      {
+        "C": 0.1
+      },
+      {
+        "C": 1.0
+      }
+    ],
+    "max_train": 50000,
+    "n_train": 210292,
+    "n_test": 73434,
+    "features": [
+      "V1",
+      "V2",
+      "V3",
+      "V4",
+      "V5",
+      "V6",
+      "V7",
+      "V8",
+      "V9",
+      "V10",
+      "V11",
+      "V12",
+      "V13",
+      "V14",
+      "V15",
+      "V16",
+      "V17",
+      "V18",
+      "V19",
+      "V20",
+      "V21",
+      "V22",
+      "V23",
+      "V24",
+      "V25",
+      "V26",
+      "V27",
+      "V28",
+      "log_amount",
+      "hour",
+      "hour_sin",
+      "hour_cos"
+    ],
+    "data_sha1": "950007bd141ca401a42c90d5e893e4e73420de17",
+    "estimator_params": {
+      "memory": "None",
+      "steps": "[('scale', StandardScaler()), ('model', SVC(C=0.1, cache_size=1000, random_state=42))]",
+      "transform_input": "None",
+      "verbose": "False",
+      "scale": "StandardScaler()",
+      "model": "SVC(C=0.1, cache_size=1000, random_state=42)",
+      "scale__copy": "True",
+      "scale__with_mean": "True",
+      "scale__with_std": "True",
+      "model__C": "0.1",
+      "model__break_ties": "False",
+      "model__cache_size": "1000",
+      "model__class_weight": "None",
+      "model__coef0": "0.0",
+      "model__decision_function_shape": "'ovr'",
+      "model__degree": "3",
+      "model__gamma": "'scale'",
+      "model__kernel": "'rbf'",
+      "model__max_iter": "-1",
+      "model__probability": "'deprecated'",
+      "model__random_state": "42",
+      "model__shrinking": "True",
+      "model__tol": "0.001",
+      "model__verbose": "False"
+    },
+    "seed": 42,
+    "train_score_cap": 200000,
+    "threshold_rule": "max_f1_pooled_oof",
+    "folds": [
+      [
+        35052,
+        35052,
+        70100
+      ],
+      [
+        70100,
+        70100,
+        105148
+      ],
+      [
+        105148,
+        105148,
+        140196
+      ],
+      [
+        140196,
+        140196,
+        175244
+      ],
+      [
+        175244,
+        175244,
+        210292
+      ]
+    ]
+  },
+  "max_train": 50000,
+  "best_params": {
+    "C": 1.0
+  },
+  "cv_pr_auc_mean": 0.6466416817598343,
+  "cv_pr_auc_std": 0.08622086376355646,
+  "configs": [
+    {
+      "params": {
+        "C": 0.1
+      },
+      "folds": [
+        {
+          "fold": 1,
+          "pr_auc": 0.628794544820031,
+          "roc_auc": 0.9511623762570133,
+          "prevalence": 0.0020828577950239673,
+          "train_pr_auc": 0.9642376289287401,
+          "fit_rows": 35052,
+          "fit_s": 1.5419113636016846,
+          "convergence_warnings": 0,
+          "other_warnings": [],
+          "n_iter": 994
+        },
+        {
+          "fold": 2,
+          "pr_auc": 0.7496363635747617,
+          "roc_auc": 0.9408926954289282,
+          "prevalence": 0.001483679525222552,
+          "train_pr_auc": 0.9476143310247737,
+          "fit_rows": 50000,
+          "fit_s": 3.0287129878997803,
+          "convergence_warnings": 0,
+          "other_warnings": [],
+          "n_iter": 1407
+        },
+        {
+          "fold": 3,
+          "pr_auc": 0.5768107268805572,
+          "roc_auc": 0.9178528032927785,
+          "prevalence": 0.0008845012554211367,
+          "train_pr_auc": 0.9749621566822301,
+          "fit_rows": 50000,
+          "fit_s": 3.2324159145355225,
+          "convergence_warnings": 0,
+          "other_warnings": [],
+          "n_iter": 1481
+        },
+        {
+          "fold": 4,
+          "pr_auc": 0.546826480795829,
+          "roc_auc": 0.9788964908123186,
+          "prevalence": 0.0023967130792056607,
+          "train_pr_auc": 0.9718596574731765,
+          "fit_rows": 50000,
+          "fit_s": 3.074428081512451,
+          "convergence_warnings": 0,
+          "other_warnings": [],
+          "n_iter": 1370
+        },
+        {
+          "fold": 5,
+          "pr_auc": 0.5986783996940651,
+          "roc_auc": 0.9694771504852898,
+          "prevalence": 0.0009415658525450811,
+          "train_pr_auc": 0.9652681679255803,
+          "fit_rows": 50000,
+          "fit_s": 3.1038312911987305,
+          "convergence_warnings": 0,
+          "other_warnings": [],
+          "n_iter": 1357
+        }
+      ],
+      "cv_pr_auc_mean": 0.6201493031530487,
+      "cv_pr_auc_std": 0.07835353723227312
+    },
+    {
+      "params": {
+        "C": 1.0
+      },
+      "folds": [
+        {
+          "fold": 1,
+          "pr_auc": 0.6916939654777472,
+          "roc_auc": 0.9502020033879386,
+          "prevalence": 0.0020828577950239673,
+          "train_pr_auc": 0.9865476594411723,
+          "fit_rows": 35052,
+          "fit_s": 1.545222282409668,
+          "convergence_warnings": 0,
+          "other_warnings": [],
+          "n_iter": 1535
+        },
+        {
+          "fold": 2,
+          "pr_auc": 0.7607449814963237,
+          "roc_auc": 0.9453316642781153,
+          "prevalence": 0.001483679525222552,
+          "train_pr_auc": 0.9797895162863967,
+          "fit_rows": 50000,
+          "fit_s": 3.032850980758667,
+          "convergence_warnings": 0,
+          "other_warnings": [],
+          "n_iter": 2361
+        },
+        {
+          "fold": 3,
+          "pr_auc": 0.6374499948509352,
+          "roc_auc": 0.9245288233272871,
+          "prevalence": 0.0008845012554211367,
+          "train_pr_auc": 0.9956084365742395,
+          "fit_rows": 50000,
+          "fit_s": 3.2440381050109863,
+          "convergence_warnings": 0,
+          "other_warnings": [],
+          "n_iter": 2316
+        },
+        {
+          "fold": 4,
+          "pr_auc": 0.5306853154204759,
+          "roc_auc": 0.9761046736507211,
+          "prevalence": 0.0023967130792056607,
+          "train_pr_auc": 0.9835620884837222,
+          "fit_rows": 50000,
+          "fit_s": 3.4558424949645996,
+          "convergence_warnings": 0,
+          "other_warnings": [],
+          "n_iter": 2179
+        },
+        {
+          "fold": 5,
+          "pr_auc": 0.6126341515536892,
+          "roc_auc": 0.9707138499084808,
+          "prevalence": 0.0009415658525450811,
+          "train_pr_auc": 0.9940197320335433,
+          "fit_rows": 50000,
+          "fit_s": 3.2505435943603516,
+          "convergence_warnings": 0,
+          "other_warnings": [],
+          "n_iter": 2124
+        }
+      ],
+      "cv_pr_auc_mean": 0.6466416817598343,
+      "cv_pr_auc_std": 0.08622086376355646
+    }
+  ],
+  "oof": {
+    "pr_auc": 0.6217449476359781,
+    "roc_auc": 0.9583647495139377,
+    "prevalence": 0.0015578635014836795,
+    "threshold": -0.8336036831207689,
+    "tp": 189,
+    "fp": 60,
+    "fn": 84,
+    "tn": 174907,
+    "precision": 0.7590361445783133,
+    "recall": 0.6923076923076923,
+    "f1": 0.7241379310344828,
+    "mcc": 0.7244957635567344,
+    "accuracy": 0.9991782698014152
+  },
+  "refit": {
+    "fit_rows": 50000,
+    "fit_s": 3.1788225173950195,
+    "predict_s": 5.756983518600464,
+    "train_pr_auc": 0.9926820287194984,
+    "convergence_warnings": 0,
+    "other_warnings": [],
+    "n_iter": 1997
+  },
+  "test": {
+    "pr_auc": 0.7812296003645905,
+    "roc_auc": 0.9579322345972672,
+    "prevalence": 0.0013209140180297954,
+    "threshold": -0.8336036831207689,
+    "tp": 76,
+    "fp": 16,
+    "fn": 21,
+    "tn": 73321,
+    "precision": 0.8260869565217391,
+    "recall": 0.7835051546391752,
+    "f1": 0.8042328042328043,
+    "mcc": 0.804262943364221,
+    "accuracy": 0.9994961461993083
+  }
+}

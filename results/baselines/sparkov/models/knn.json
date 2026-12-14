@@ -1,0 +1,288 @@
+{
+  "model": "knn",
+  "label": "KNN",
+  "kind": "supervised",
+  "dataset": "sparkov",
+  "protocol": {
+    "grid": [
+      {
+        "n_neighbors": 5
+      },
+      {
+        "n_neighbors": 25
+      }
+    ],
+    "max_train": 200000,
+    "n_train": 1296675,
+    "n_test": 555719,
+    "features": [
+      "log_amt",
+      "hour",
+      "hour_sin",
+      "hour_cos",
+      "day_of_week",
+      "age",
+      "gender_male",
+      "log_city_pop",
+      "distance_km",
+      "is_first_txn",
+      "log_secs_since_prev",
+      "n_txn_1h",
+      "n_txn_24h",
+      "n_txn_7d",
+      "amt_sum_24h",
+      "card_mean_amt_past",
+      "amt_to_card_mean",
+      "category=entertainment",
+      "category=food_dining",
+      "category=gas_transport",
+      "category=grocery_net",
+      "category=grocery_pos",
+      "category=health_fitness",
+      "category=home",
+      "category=kids_pets",
+      "category=misc_net",
+      "category=misc_pos",
+      "category=personal_care",
+      "category=shopping_net",
+      "category=shopping_pos",
+      "category=travel"
+    ],
+    "data_sha1": "2d5b1c6455c91d69f23f1ab19ba30d04b7dbf322",
+    "estimator_params": {
+      "memory": "None",
+      "steps": "[('scale', StandardScaler()), ('model', KNeighborsClassifier(algorithm='brute', weights='distance'))]",
+      "transform_input": "None",
+      "verbose": "False",
+      "scale": "StandardScaler()",
+      "model": "KNeighborsClassifier(algorithm='brute', weights='distance')",
+      "scale__copy": "True",
+      "scale__with_mean": "True",
+      "scale__with_std": "True",
+      "model__algorithm": "'brute'",
+      "model__leaf_size": "30",
+      "model__metric": "'minkowski'",
+      "model__metric_params": "None",
+      "model__n_jobs": "None",
+      "model__n_neighbors": "5",
+      "model__p": "2",
+      "model__weights": "'distance'"
+    },
+    "seed": 42,
+    "train_score_cap": 200000,
+    "threshold_rule": "max_f1_pooled_oof",
+    "folds": [
+      [
+        216115,
+        216115,
+        432227
+      ],
+      [
+        432227,
+        432227,
+        648339
+      ],
+      [
+        648339,
+        648339,
+        864451
+      ],
+      [
+        864451,
+        864451,
+        1080563
+      ],
+      [
+        1080563,
+        1080563,
+        1296675
+      ]
+    ]
+  },
+  "max_train": 200000,
+  "best_params": {
+    "n_neighbors": 25
+  },
+  "cv_pr_auc_mean": 0.7890311618743208,
+  "cv_pr_auc_std": 0.030724780585290434,
+  "configs": [
+    {
+      "params": {
+        "n_neighbors": 5
+      },
+      "folds": [
+        {
+          "fold": 1,
+          "pr_auc": 0.7542411562212581,
+          "roc_auc": 0.9125032516271194,
+          "prevalence": 0.004877100762567557,
+          "train_pr_auc": 1.0,
+          "fit_rows": 200000,
+          "fit_s": 0.07079029083251953,
+          "convergence_warnings": 0,
+          "other_warnings": [],
+          "n_iter": null
+        },
+        {
+          "fold": 2,
+          "pr_auc": 0.7380495823952938,
+          "roc_auc": 0.8884533456912366,
+          "prevalence": 0.004770674465092175,
+          "train_pr_auc": 1.0,
+          "fit_rows": 200000,
+          "fit_s": 0.08508706092834473,
+          "convergence_warnings": 0,
+          "other_warnings": [],
+          "n_iter": null
+        },
+        {
+          "fold": 3,
+          "pr_auc": 0.7752080776612614,
+          "roc_auc": 0.9046985694842562,
+          "prevalence": 0.005048308284593174,
+          "train_pr_auc": 1.0,
+          "fit_rows": 200000,
+          "fit_s": 0.0829620361328125,
+          "convergence_warnings": 0,
+          "other_warnings": [],
+          "n_iter": null
+        },
+        {
+          "fold": 4,
+          "pr_auc": 0.7878573267224402,
+          "roc_auc": 0.9100312529544677,
+          "prevalence": 0.0063069149329977045,
+          "train_pr_auc": 1.0,
+          "fit_rows": 200000,
+          "fit_s": 0.1990199089050293,
+          "convergence_warnings": 0,
+          "other_warnings": [],
+          "n_iter": null
+        },
+        {
+          "fold": 5,
+          "pr_auc": 0.807452174662822,
+          "roc_auc": 0.923648888836971,
+          "prevalence": 0.005668357148145406,
+          "train_pr_auc": 1.0,
+          "fit_rows": 200000,
+          "fit_s": 0.21129512786865234,
+          "convergence_warnings": 0,
+          "other_warnings": [],
+          "n_iter": null
+        }
+      ],
+      "cv_pr_auc_mean": 0.7725616635326152,
+      "cv_pr_auc_std": 0.027317729223246653
+    },
+    {
+      "params": {
+        "n_neighbors": 25
+      },
+      "folds": [
+        {
+          "fold": 1,
+          "pr_auc": 0.7579747082788036,
+          "roc_auc": 0.950871392833561,
+          "prevalence": 0.004877100762567557,
+          "train_pr_auc": 1.0,
+          "fit_rows": 200000,
+          "fit_s": 0.18726372718811035,
+          "convergence_warnings": 0,
+          "other_warnings": [],
+          "n_iter": null
+        },
+        {
+          "fold": 2,
+          "pr_auc": 0.7607362623465082,
+          "roc_auc": 0.9326377438448729,
+          "prevalence": 0.004770674465092175,
+          "train_pr_auc": 1.0,
+          "fit_rows": 200000,
+          "fit_s": 0.19489145278930664,
+          "convergence_warnings": 0,
+          "other_warnings": [],
+          "n_iter": null
+        },
+        {
+          "fold": 3,
+          "pr_auc": 0.7873542118749571,
+          "roc_auc": 0.9395183241134706,
+          "prevalence": 0.005048308284593174,
+          "train_pr_auc": 1.0,
+          "fit_rows": 200000,
+          "fit_s": 0.22387218475341797,
+          "convergence_warnings": 0,
+          "other_warnings": [],
+          "n_iter": null
+        },
+        {
+          "fold": 4,
+          "pr_auc": 0.8110040937768769,
+          "roc_auc": 0.9514079186379876,
+          "prevalence": 0.0063069149329977045,
+          "train_pr_auc": 1.0,
+          "fit_rows": 200000,
+          "fit_s": 0.19957232475280762,
+          "convergence_warnings": 0,
+          "other_warnings": [],
+          "n_iter": null
+        },
+        {
+          "fold": 5,
+          "pr_auc": 0.8280865330944578,
+          "roc_auc": 0.9588847712366717,
+          "prevalence": 0.005668357148145406,
+          "train_pr_auc": 1.0,
+          "fit_rows": 200000,
+          "fit_s": 0.23665452003479004,
+          "convergence_warnings": 0,
+          "other_warnings": [],
+          "n_iter": null
+        }
+      ],
+      "cv_pr_auc_mean": 0.7890311618743208,
+      "cv_pr_auc_std": 0.030724780585290434
+    }
+  ],
+  "oof": {
+    "pr_auc": 0.7895728723827017,
+    "roc_auc": 0.947277535299057,
+    "prevalence": 0.005334271118679203,
+    "threshold": 0.21079771491474128,
+    "tp": 3984,
+    "fp": 984,
+    "fn": 1780,
+    "tn": 1073812,
+    "precision": 0.8019323671497585,
+    "recall": 0.6911866759195003,
+    "f1": 0.7424524785687663,
+    "mcc": 0.7432418505774538,
+    "accuracy": 0.9974420670763308
+  },
+  "refit": {
+    "fit_rows": 200000,
+    "fit_s": 0.17719745635986328,
+    "predict_s": 68.26561188697815,
+    "train_pr_auc": 1.0,
+    "convergence_warnings": 0,
+    "other_warnings": [],
+    "n_iter": null
+  },
+  "test": {
+    "pr_auc": 0.7603557908224077,
+    "roc_auc": 0.9385291103861702,
+    "prevalence": 0.0038598644278853163,
+    "threshold": 0.21079771491474128,
+    "tp": 1418,
+    "fp": 400,
+    "fn": 727,
+    "tn": 553174,
+    "precision": 0.7799779977997799,
+    "recall": 0.661072261072261,
+    "f1": 0.7156194801917739,
+    "mcc": 0.7170714813453997,
+    "accuracy": 0.9979719966385889
+  },
+  "protocol_note": "fingerprint extended after the run (data hash, fixed params); run used identical code/data"
+}

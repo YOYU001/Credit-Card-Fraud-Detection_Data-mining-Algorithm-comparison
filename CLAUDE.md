@@ -22,4 +22,4 @@ All project rules (datasets, algorithms, evaluation protocol, leakage rules, rep
 
 - **Long-running Python** (pip installs, training on the 1.8M-row Sparkov data): call the env's interpreter directly, `C:\Users\User\anaconda3\envs\data_mining_final_project\python.exe`, and redirect output to a log file. `conda run` buffers all output until the process exits, so a stalled job looks identical to a working one.
 - **Subagent workflow** (`.claude/agents/`): run `code-review` on changed code before each commit, and `qa` after each finished pipeline step or experiment. Both are read-only and report problems; the main session applies fixes. Use `research` for dataset docs and report citations.
-- No source code, tests or lint config exist yet. When `src/` gains entry points or tests, add the run / single-test commands here.
+- Pipeline entry points (run from repo root with the env's python): `src/download_data.py` → `src/eda.py` → `src/preprocess.py` (then skill `leakage-check`) → `src/baselines.py --dataset ulb|sparkov [--models ...] [--report]` (or skill `run-baselines`). No test suite or lint config; the leakage checker is the regression test for Sparkov features.
