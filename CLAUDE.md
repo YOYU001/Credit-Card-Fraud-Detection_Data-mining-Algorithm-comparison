@@ -9,7 +9,13 @@ All project rules (datasets, algorithms, evaluation protocol, leakage rules, rep
 ## User commands
 
 - **「小插播」** = urgent new information from the user. Whenever a message contains「小插播」, stop what you are doing (whatever the task or step), read it first and handle it first. Then tell the user where you paused and resume the interrupted work.
-- **Turn repeated work into skills**: when a procedure has been done (or clearly will be done) more than once in this project, e.g. running an experiment and saving results, the leakage check, the end-of-step "update Progress.md + code-review + qa + commit + push" routine, package it as a project skill at `.claude/skills/<name>/SKILL.md` (frontmatter `name` + `description` saying when to use it), commit it, and tell the user what was added. Prefer updating an existing skill over creating a near-duplicate.
+- **Turn repeated work into skills**: when a procedure has been done (or clearly will be done) more than once in this project, e.g. running an experiment and saving results, the leakage check, the end-of-step "update Progress.md + code-review + qa + commit + push" routine, package it as a project skill, commit it, and tell the user what was added. Prefer updating an existing skill over creating a near-duplicate. A skill is always a **set** = description file + the code that does the work:
+  ```
+  .claude/skills/<name>/
+  ├── SKILL.md      # description (frontmatter `name` + `description` saying when to use it)
+  └── scripts/      # the code the skill runs (Python, R, shell, …); the logic lives here, not inline in SKILL.md
+  ```
+  Write `SKILL.md` so the user can reread it any time to recall the skill: written in Traditional Chinese, with sections 用途 / 什麼時候用 / 怎麼執行 (exact command) / 輸入與輸出 / 注意事項. Scripts must run on their own with the project's conda env, take arguments instead of hard-coded paths, and be referenced from `SKILL.md` by relative path.
 - **Context reminder**: when the conversation's context usage exceeds about 100,000 tokens, remind the user to run `/compact` (say it at the end of your reply, once per crossing). Before suggesting it, make sure `Progress.md` is up to date so nothing is lost when the context is summarized.
 
 ## Claude Code specifics
