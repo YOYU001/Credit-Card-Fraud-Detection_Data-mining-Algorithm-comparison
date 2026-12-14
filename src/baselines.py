@@ -24,56 +24,24 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
-import os
 import sys
 import time
-import warnings
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
-from joblib import Parallel, delayed
-from sklearn.exceptions import ConvergenceWarning
 
-SRC = str(Path(__file__).resolve().parent)
-sys.path.insert(0, SRC)
-os.environ["PYTHONPATH"] = SRC + os.pathsep + os.environ.get("PYTHONPATH", "")  # joblib workers import src modules
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 from common import (PRED, PROC, RESULTS, SEED, Dataset, best_f1_threshold, load_dataset,  # noqa: E402
-                    model_scores, ranking_metrics, stratified_cap, threshold_metrics, time_folds)
+                    ranking_metrics, threshold_metrics, time_folds)
 from models import MODELS  # noqa: E402
+from runner import FOLD_JOBS, TRAIN_SCORE_CAP, cross_validate, fit_and_score, log  # noqa: E402
 
 SELF_SCORE_MODELS = {"knn"}  # train PR-AUC is trivially 1 (each row is its own nearest neighbour)
-TRAIN_SCORE_CAP = 200_000   # rows used to measure PR-AUC on the training rows (speed)
-FOLD_JOBS = 3               # folds fitted in parallel for single-core models (RAM limit)
 
 
-def log(msg: str) -> None:
-    print(f"[{time.strftime('%H:%M:%S')}] {msg}", flush=True)
-
-
-def fit_and_score(key: str, params: dict, cap, X, y, tr, eval_sets: dict, seed: int):
-    """Fit on rows `tr` (capped), return scores for each eval set and train PR-AUC."""
-    fit_idx = tr[stratified_cap(y[tr], cap, seed)]
-    model = MODELS[key].build(**params)
-    t0 = time.time()
-    with warnings.catch_warnings(record=True) as caught:
-        warnings.simplefilter("always")
-        model.fit(X[fit_idx], y[fit_idx])
-    fit_s = time.time() - t0
-    final = model.steps[-1][1] if hasattr(model, "steps") else model
-    n_iter = getattr(final, "n_iter_", None)
-    if n_iter is None and hasattr(final, "net_"):
-        n_iter = final.net_.n_iter_
-    fit_info = {"convergence_warnings": sum(issubclass(w.category, ConvergenceWarning) for w in caught),
-                "other_warnings": sorted({str(w.message)[:120] for w in caught
-                                          if not issubclass(w.category, ConvergenceWarning)}),
-                "n_iter": None if n_iter is None else np.asarray(n_iter).max().item()}
-    sub = fit_idx[stratified_cap(y[fit_idx], TRAIN_SCORE_CAP, seed + 1)]
-    train_pr = ranking_metrics(y[sub], model_scores(model, X[sub]))["pr_auc"]
-    t0 = time.time()
-    scores = {name: model_scores(model, Xe) for name, Xe in eval_sets.items()}
-    return {"fit_s": fit_s, "predict_s": time.time() - t0, "fit_rows": len(fit_idx),
-            "train_pr_auc": train_pr, "fit_info": fit_info, "scores": scores}
+def build_baseline(key: str, params: dict):
+    return MODELS[key].build(**params)
 
 
 def protocol(ds: Dataset, key: str, folds) -> dict:
@@ -99,18 +67,9 @@ def run_model(ds: Dataset, key: str, folds, out_dir: Path) -> dict:
     configs = []
     for params in spec.grid:
         t0 = time.time()
-        res = Parallel(n_jobs=n_jobs)(
-            delayed(fit_and_score)(key, params, cap, X, y, tr, {"val": X[va]}, SEED + i)
-            for i, (tr, va) in enumerate(folds))
-        fold_rows = []
-        for i, ((tr, va), r) in enumerate(zip(folds, res)):
-            m = ranking_metrics(y[va], r["scores"]["val"])
-            fold_rows.append({"fold": i + 1, **m, "train_pr_auc": r["train_pr_auc"],
-                              "fit_rows": r["fit_rows"], "fit_s": r["fit_s"], **r["fit_info"]})
-        pr = np.array([f["pr_auc"] for f in fold_rows])
-        configs.append({"params": params, "folds": fold_rows, "cv_pr_auc_mean": float(pr.mean()),
-                        "cv_pr_auc_std": float(pr.std(ddof=1)),
-                        "oof": np.concatenate([r["scores"]["val"] for r in res])})
+        cv = cross_validate(build_baseline, (key, params), cap, X, y, folds, n_jobs)
+        pr = np.array([f["pr_auc"] for f in cv["folds"]])
+        configs.append({"params": params, **cv})
         log(f"  {key} {params}: CV PR-AUC {pr.mean():.4f} ± {pr.std(ddof=1):.4f} "
             f"folds {np.round(pr, 3).tolist()} ({time.time() - t0:.0f}s)")
 
@@ -121,7 +80,8 @@ def run_model(ds: Dataset, key: str, folds, out_dir: Path) -> dict:
     thr = best_f1_threshold(oof_y, oof)
 
     log(f"  {key}: refit {best['params']} on full train, score test")
-    r = fit_and_score(key, best["params"], cap, X, y, np.arange(len(y)), {"test": ds.X_test}, SEED + 100)
+    r = fit_and_score(build_baseline, (key, best["params"]), cap, X, y, np.arange(len(y)), {"test": ds.X_test},
+                      SEED + 100)
     test = r["scores"]["test"]
 
     PRED.joinpath(ds.name).mkdir(parents=True, exist_ok=True)

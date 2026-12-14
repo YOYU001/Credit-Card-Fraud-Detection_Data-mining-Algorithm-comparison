@@ -1,0 +1,97 @@
+---
+name: run-experiments
+description: 執行第 6～7 步的任一個實驗並產生結果表與圖：baselines（11 個演算法）、imbalance（class weight / undersampling / SMOTE / ADASYN）、thresholds（門檻規則與成本）、cv_shuffle（打亂 CV 對照依時間 CV）、learning_curves。新增或修改模型、參數網格、前處理資料或實驗程式之後使用，或只想重畫表和圖時使用。
+---
+
+# run-experiments
+
+## 用途
+
+一個指令跑完第 6～7 步的其中一個實驗，並把 log 寫進 `logs/`。所有實驗都遵守 `AGENTS.md` §4 的評估規則：
+
+- 只在 train 期間做 `TimeSeriesSplit` 交叉驗證。
+- 門檻只用 out-of-fold 分數決定。
+- test 只評一次。
+
+| `--experiment` | 步驟 | 做什麼 | 程式 |
+|---|---|---|---|
+| `baselines` | 6 | 11 個演算法、自然比例：用 CV 選參數 → 用 OOF 選門檻 → refit → test | `src/baselines.py` |
+| `imbalance` | 7a | LR / RF / XGBoost / MLP 固定第 6 步的最佳參數，比較 class weight、undersampling、SMOTE、ADASYN（比例 1:10，放在 `imblearn` pipeline 裡） | `src/imbalance.py` |
+| `thresholds` | 7b | 從已存的分數比較門檻規則：F1 最大、各折中位數、金額成本、金額 × 分數、固定告警量，以及只當參考的 oracle | `src/thresholds.py` |
+| `cv_shuffle` | 7c | 只做 Sparkov。打亂的 StratifiedKFold、依卡號分組的打亂 CV，對照 TimeSeriesSplit 和 test，看打亂讓分數虛高多少 | `src/cv_shuffle.py` |
+| `learning_curves` | 7d | 驗證期間固定，訓練資料從 5% 加到 100%，比較隨機抽樣和最近的資料 | `src/learning_curves.py` |
+
+這些實驗共用 `src/runner.py` 的 `fit_and_score` / `cross_validate`，評分方式因此完全一致。
+
+## 什麼時候用
+
+- 第一次跑某個實驗，或改了 `src/models.py`、某個實驗程式、`data/processed/` 之後。
+  - 改了 Sparkov 特徵要先跑 `leakage-check`。
+- 只想重畫表和圖時，用 `--report-only`。
+- 有先後順序：
+  - `thresholds` 讀的是 baselines 存下的分數（`data/predictions/`），要在 `baselines` 之後跑；
+  - `imbalance`、`cv_shuffle`、`learning_curves` 都會讀 baselines 選出的最佳參數。
+
+## 怎麼執行
+
+在專案根目錄執行，使用專案 conda 環境的 python：
+
+```powershell
+$py = "C:\Users\User\anaconda3\envs\data_mining_final_project\python.exe"
+& $py .claude/skills/run-experiments/scripts/run_experiment.py --experiment baselines --dataset ulb
+& $py .claude/skills/run-experiments/scripts/run_experiment.py --experiment baselines --dataset sparkov --models xgb,rf --force
+& $py .claude/skills/run-experiments/scripts/run_experiment.py --experiment imbalance --dataset all
+& $py .claude/skills/run-experiments/scripts/run_experiment.py --experiment thresholds
+& $py .claude/skills/run-experiments/scripts/run_experiment.py --experiment cv_shuffle
+& $py .claude/skills/run-experiments/scripts/run_experiment.py --experiment learning_curves --dataset all --report-only
+```
+
+參數：
+- `--experiment`：`baselines|imbalance|thresholds|cv_shuffle|learning_curves`，必填。
+- `--dataset ulb|sparkov|all`：預設 `all`。`cv_shuffle` 只支援 Sparkov。
+- `--models`：逗號分隔的模型代號。baselines 可用 `lr,nb,knn,dt,svm,rf,ada,xgb,mlp,iforest,ae`；其他實驗是 `lr,rf,xgb,mlp`。預設為該實驗的全部模型。
+- `--force`：已有結果的也重跑（預設會跳過）。
+- `--report-only`：不訓練，只重建表和圖。
+
+`thresholds` 不需要訓練，幾秒內跑完，每次都會重算。
+
+## 輸入與輸出
+
+- 輸入：
+  - `data/processed/{ds}_train.parquet`、`{ds}_test.parquet`；
+  - baselines 的結果 `results/baselines/{ds}/models/*.json` 和分數 `data/predictions/{ds}/*.npz`。
+- 輸出：每個實驗都寫到 `results/<experiment>/{ds}/`，裡面有：
+  - `summary.md`、`summary.csv`；
+  - 一張圖；
+  - `models/*.json`：每個設定、每一折的細節。
+- 各實驗特有的檔案：
+  - `baselines`：`folds.csv`、`pr_auc_train_cv_test.png`、`pr_curves_test.png`，以及逐筆分數 `data/predictions/{ds}/<model>.npz`（不進 git）。
+  - `imbalance`：`imbalance_pr_auc.png`，以及逐筆分數 `data/predictions/{ds}/imbalance/`。
+  - `thresholds`：`thresholds.json`、`cost_sensitivity.csv`、`threshold_rules.png`。
+  - `cv_shuffle`：`results/cv_shuffle/sparkov/cv_shuffle.png`。
+  - `learning_curves`：`learning_curves.csv`、`learning_curves.png`。
+- log：`logs/<experiment>_{ds}.log`（不進 git）。
+
+## 注意事項
+
+- 腳本的 exit code 不是 0，就表示有資料集失敗，請看 log。訓練失敗時不會重建報表，舊的 summary 會保留。
+- 跳過規則：
+  - `baselines` 和 `imbalance` 會比對 protocol 指紋（參數、資料 hash、fold 邊界、seed…），完全相同才跳過，不同就自動重跑。
+  - `cv_shuffle` 和 `learning_curves` 只要結果檔存在就跳過。
+  - 改了程式邏輯（例如評分方式）時，指紋偵測不到，請一定要加 `--force`。
+- 有些 baselines 模型會先把訓練資料抽樣到上限筆數，抽樣保留原本的詐騙比例：
+  - SVM：兩個資料集都是 5 萬筆；
+  - KNN：Sparkov 20 萬筆；
+  - AdaBoost：Sparkov 30 萬筆；
+  - Autoencoder：Sparkov 30 萬筆。
+
+  驗證集和 test 一律全部評分。
+- Sparkov 很耗時，請放到背景執行並看 log：
+  - baselines 全部要數十分鐘以上；
+  - imbalance 約 1 小時。
+- 同時平行跑的 fold 數由 `src/runner.py` 的 `FOLD_JOBS` 控制。機器可用記憶體約 7～8 GB，不要調太高；也不要同時跑兩個 Sparkov 實驗。
+- 解讀時要注意：
+  - `thresholds` 的 `oracle` 是事後在 test 上挑的最佳門檻，只能當上限參考，不能當作可用的方法；
+  - `alert_budget` 會用到 test 分數的分布，但不會用到 test 的標籤；
+  - `cv_shuffle` 是唯一會打亂時間順序的實驗，只用來量化打亂 CV 讓分數虛高多少，不能用來選任何東西。
+- test 只用來回報結果。不可以看了 test 結果再回頭改設定；如果要改，報告中要明確說明。

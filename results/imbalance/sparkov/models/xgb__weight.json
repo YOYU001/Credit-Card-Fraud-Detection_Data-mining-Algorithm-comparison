@@ -1,0 +1,183 @@
+{
+  "model": "xgb",
+  "label": "XGBoost",
+  "method": "weight",
+  "dataset": "sparkov",
+  "protocol": {
+    "model": "xgb",
+    "method": "weight",
+    "params": {
+      "max_depth": 8
+    },
+    "ratio": 0.1,
+    "seed": 42,
+    "estimator": "BalancedWeight(estimator=XGBClassifier(base_score=None, booster=None,\n                                       callbacks=None, colsample_bylevel=None,\n                                       colsample_bynode=None,\n                                       colsample_bytree=0.8, device=None,\n                                       early_stopping_rounds=None,\n                                       enable_categorical=False,\n                                       eval_metric=None, feature_types=None,\n                                       feature_weights=None, gamma=None,\n                                       grow_policy=None, importance_type=None,\n                                       interaction_constraints=None,\n                                       learning_rate=0.1, max_bin=None,\n                                       max_cat_threshold=None,\n                                       max_cat_to_onehot=None,\n                                       max_delta_step=None, max_depth=8,\n                                       max_leaves=None, min_child_weight=None,\n                                       missing=nan, monotone_constraints=None,\n                                       multi_strategy=None, n_estimators=300,\n                                       n_jobs=-1, num_parallel_tree=None, ...))",
+    "features": [
+      "log_amt",
+      "hour",
+      "hour_sin",
+      "hour_cos",
+      "day_of_week",
+      "age",
+      "gender_male",
+      "log_city_pop",
+      "distance_km",
+      "is_first_txn",
+      "log_secs_since_prev",
+      "n_txn_1h",
+      "n_txn_24h",
+      "n_txn_7d",
+      "amt_sum_24h",
+      "card_mean_amt_past",
+      "amt_to_card_mean",
+      "category=entertainment",
+      "category=food_dining",
+      "category=gas_transport",
+      "category=grocery_net",
+      "category=grocery_pos",
+      "category=health_fitness",
+      "category=home",
+      "category=kids_pets",
+      "category=misc_net",
+      "category=misc_pos",
+      "category=personal_care",
+      "category=shopping_net",
+      "category=shopping_pos",
+      "category=travel"
+    ],
+    "data_sha1": "2d5b1c6455c91d69f23f1ab19ba30d04b7dbf322",
+    "threshold_rule": "max_f1_pooled_oof",
+    "folds": [
+      [
+        216115,
+        216115,
+        432227
+      ],
+      [
+        432227,
+        432227,
+        648339
+      ],
+      [
+        648339,
+        648339,
+        864451
+      ],
+      [
+        864451,
+        864451,
+        1080563
+      ],
+      [
+        1080563,
+        1080563,
+        1296675
+      ]
+    ]
+  },
+  "params": {
+    "max_depth": 8
+  },
+  "cv_pr_auc_mean": 0.9770327563302615,
+  "cv_pr_auc_std": 0.011230904741213268,
+  "folds": [
+    {
+      "fold": 1,
+      "pr_auc": 0.9617275782029707,
+      "roc_auc": 0.9991401551742372,
+      "prevalence": 0.004877100762567557,
+      "train_pr_auc": 1.0,
+      "fit_rows": 216115,
+      "fit_s": 1.7317657470703125,
+      "convergence_warnings": 0,
+      "other_warnings": [],
+      "n_iter": null
+    },
+    {
+      "fold": 2,
+      "pr_auc": 0.9689182325227186,
+      "roc_auc": 0.9994506840228569,
+      "prevalence": 0.004770674465092175,
+      "train_pr_auc": 1.0,
+      "fit_rows": 432227,
+      "fit_s": 3.4080212116241455,
+      "convergence_warnings": 0,
+      "other_warnings": [],
+      "n_iter": null
+    },
+    {
+      "fold": 3,
+      "pr_auc": 0.981399027635087,
+      "roc_auc": 0.9994537953833436,
+      "prevalence": 0.005048308284593174,
+      "train_pr_auc": 1.0,
+      "fit_rows": 648339,
+      "fit_s": 5.03374171257019,
+      "convergence_warnings": 0,
+      "other_warnings": [],
+      "n_iter": null
+    },
+    {
+      "fold": 4,
+      "pr_auc": 0.9879483518776706,
+      "roc_auc": 0.999839550608874,
+      "prevalence": 0.0063069149329977045,
+      "train_pr_auc": 1.0,
+      "fit_rows": 864451,
+      "fit_s": 6.633700609207153,
+      "convergence_warnings": 0,
+      "other_warnings": [],
+      "n_iter": null
+    },
+    {
+      "fold": 5,
+      "pr_auc": 0.9851705914128609,
+      "roc_auc": 0.9997472501684084,
+      "prevalence": 0.005668357148145406,
+      "train_pr_auc": 1.0,
+      "fit_rows": 1080563,
+      "fit_s": 10.648079633712769,
+      "convergence_warnings": 0,
+      "other_warnings": [],
+      "n_iter": null
+    }
+  ],
+  "oof": {
+    "pr_auc": 0.9780251438446981,
+    "roc_auc": 0.9995366056541772,
+    "prevalence": 0.005334271118679203,
+    "threshold": 0.7160741686820984,
+    "tp": 5354,
+    "fp": 267,
+    "fn": 410,
+    "tn": 1074529,
+    "precision": 0.9524995552392813,
+    "recall": 0.9288688410825815,
+    "f1": 0.9405357927097058,
+    "mcc": 0.9402958827879564,
+    "accuracy": 0.9993734730139927
+  },
+  "refit": {
+    "fit_rows": 1296675,
+    "fit_s": 9.84805679321289,
+    "train_pr_auc": 1.0,
+    "convergence_warnings": 0,
+    "other_warnings": [],
+    "n_iter": null
+  },
+  "test": {
+    "pr_auc": 0.97783161979234,
+    "roc_auc": 0.999401671476227,
+    "prevalence": 0.0038598644278853163,
+    "threshold": 0.7160741686820984,
+    "tp": 2012,
+    "fp": 121,
+    "fn": 133,
+    "tn": 553453,
+    "precision": 0.943272386310361,
+    "recall": 0.937995337995338,
+    "f1": 0.9406264609630668,
+    "mcc": 0.9404007753035212,
+    "accuracy": 0.9995429344686794
+  }
+}

@@ -1,0 +1,5 @@
+model,TimeSeriesSplit,tss − test,TSS last fold (5/6 of period),tss_last − test,Shuffled StratifiedKFold,shuffled − test,"Shuffled, grouped by card",shuffled_grouped − test,Locked test
+Logistic Regression,0.593 ± 0.042,+0.064,0.617,+0.087,0.604 ± 0.017,+0.075,0.606 ± 0.011,+0.076,0.529
+Random Forest,0.951 ± 0.019,+0.001,0.968,+0.018,0.965 ± 0.003,+0.015,0.962 ± 0.006,+0.013,0.950
+XGBoost,0.970 ± 0.012,+0.001,0.980,+0.012,0.985 ± 0.002,+0.016,0.980 ± 0.005,+0.011,0.968
+MLP,0.965 ± 0.014,+0.001,0.979,+0.015,0.976 ± 0.004,+0.012,0.975 ± 0.006,+0.011,0.964

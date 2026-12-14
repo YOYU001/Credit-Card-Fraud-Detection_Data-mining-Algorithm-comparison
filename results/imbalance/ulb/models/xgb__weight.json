@@ -1,0 +1,184 @@
+{
+  "model": "xgb",
+  "label": "XGBoost",
+  "method": "weight",
+  "dataset": "ulb",
+  "protocol": {
+    "model": "xgb",
+    "method": "weight",
+    "params": {
+      "max_depth": 8
+    },
+    "ratio": 0.1,
+    "seed": 42,
+    "estimator": "BalancedWeight(estimator=XGBClassifier(base_score=None, booster=None,\n                                       callbacks=None, colsample_bylevel=None,\n                                       colsample_bynode=None,\n                                       colsample_bytree=0.8, device=None,\n                                       early_stopping_rounds=None,\n                                       enable_categorical=False,\n                                       eval_metric=None, feature_types=None,\n                                       feature_weights=None, gamma=None,\n                                       grow_policy=None, importance_type=None,\n                                       interaction_constraints=None,\n                                       learning_rate=0.1, max_bin=None,\n                                       max_cat_threshold=None,\n                                       max_cat_to_onehot=None,\n                                       max_delta_step=None, max_depth=8,\n                                       max_leaves=None, min_child_weight=None,\n                                       missing=nan, monotone_constraints=None,\n                                       multi_strategy=None, n_estimators=300,\n                                       n_jobs=-1, num_parallel_tree=None, ...))",
+    "features": [
+      "V1",
+      "V2",
+      "V3",
+      "V4",
+      "V5",
+      "V6",
+      "V7",
+      "V8",
+      "V9",
+      "V10",
+      "V11",
+      "V12",
+      "V13",
+      "V14",
+      "V15",
+      "V16",
+      "V17",
+      "V18",
+      "V19",
+      "V20",
+      "V21",
+      "V22",
+      "V23",
+      "V24",
+      "V25",
+      "V26",
+      "V27",
+      "V28",
+      "log_amount",
+      "hour",
+      "hour_sin",
+      "hour_cos"
+    ],
+    "data_sha1": "950007bd141ca401a42c90d5e893e4e73420de17",
+    "threshold_rule": "max_f1_pooled_oof",
+    "folds": [
+      [
+        35052,
+        35052,
+        70100
+      ],
+      [
+        70100,
+        70100,
+        105148
+      ],
+      [
+        105148,
+        105148,
+        140196
+      ],
+      [
+        140196,
+        140196,
+        175244
+      ],
+      [
+        175244,
+        175244,
+        210292
+      ]
+    ]
+  },
+  "params": {
+    "max_depth": 8
+  },
+  "cv_pr_auc_mean": 0.7854937324970802,
+  "cv_pr_auc_std": 0.04619531510380882,
+  "folds": [
+    {
+      "fold": 1,
+      "pr_auc": 0.8034434809999286,
+      "roc_auc": 0.9523119253478511,
+      "prevalence": 0.0020828577950239673,
+      "train_pr_auc": 1.0,
+      "fit_rows": 35052,
+      "fit_s": 0.7961349487304688,
+      "convergence_warnings": 0,
+      "other_warnings": [],
+      "n_iter": null
+    },
+    {
+      "fold": 2,
+      "pr_auc": 0.8363931533999722,
+      "roc_auc": 0.9363212938621557,
+      "prevalence": 0.001483679525222552,
+      "train_pr_auc": 1.0,
+      "fit_rows": 70100,
+      "fit_s": 1.3059709072113037,
+      "convergence_warnings": 0,
+      "other_warnings": [],
+      "n_iter": null
+    },
+    {
+      "fold": 3,
+      "pr_auc": 0.7175282519902811,
+      "roc_auc": 0.9658566760660952,
+      "prevalence": 0.0008845012554211367,
+      "train_pr_auc": 1.0,
+      "fit_rows": 105148,
+      "fit_s": 1.7833251953125,
+      "convergence_warnings": 0,
+      "other_warnings": [],
+      "n_iter": null
+    },
+    {
+      "fold": 4,
+      "pr_auc": 0.807450404036848,
+      "roc_auc": 0.9881538017334838,
+      "prevalence": 0.0023967130792056607,
+      "train_pr_auc": 1.0,
+      "fit_rows": 140196,
+      "fit_s": 2.438032865524292,
+      "convergence_warnings": 0,
+      "other_warnings": [],
+      "n_iter": null
+    },
+    {
+      "fold": 5,
+      "pr_auc": 0.762653372058371,
+      "roc_auc": 0.9822015672936707,
+      "prevalence": 0.0009415658525450811,
+      "train_pr_auc": 1.0,
+      "fit_rows": 175244,
+      "fit_s": 3.16937255859375,
+      "convergence_warnings": 0,
+      "other_warnings": [],
+      "n_iter": null
+    }
+  ],
+  "oof": {
+    "pr_auc": 0.7803876976010548,
+    "roc_auc": 0.9670441570028349,
+    "prevalence": 0.0015578635014836795,
+    "threshold": 0.533971905708313,
+    "tp": 211,
+    "fp": 41,
+    "fn": 62,
+    "tn": 174926,
+    "precision": 0.8373015873015873,
+    "recall": 0.7728937728937729,
+    "f1": 0.8038095238095239,
+    "mcc": 0.8041611884974024,
+    "accuracy": 0.9994122346496234
+  },
+  "refit": {
+    "fit_rows": 210292,
+    "fit_s": 3.6598927974700928,
+    "train_pr_auc": 1.0,
+    "convergence_warnings": 0,
+    "other_warnings": [],
+    "n_iter": null
+  },
+  "test": {
+    "pr_auc": 0.8111195779046725,
+    "roc_auc": 0.9777514873084836,
+    "prevalence": 0.0013209140180297954,
+    "threshold": 0.533971905708313,
+    "tp": 73,
+    "fp": 9,
+    "fn": 24,
+    "tn": 73328,
+    "precision": 0.8902439024390244,
+    "recall": 0.7525773195876289,
+    "f1": 0.8156424581005587,
+    "mcc": 0.8183042972711653,
+    "accuracy": 0.9995506168804641
+  }
+}

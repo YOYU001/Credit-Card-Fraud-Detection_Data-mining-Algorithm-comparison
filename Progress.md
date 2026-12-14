@@ -12,8 +12,8 @@ Due: **2026-12-19 23:59** (Brightspace). Rules and plan: see `AGENTS.md`.
 | 3 | Download data (ULB and Sparkov from Kaggle): `src/download_data.py` | ✅ Done (2026-12-14) |
 | 4 | EDA: statistics, class ratio, time range, per-fold fraud counts: `src/eda.py` → `results/eda/` | ✅ Done (2026-12-14) |
 | 5 | Preprocessing + Sparkov feature engineering + future-leakage check: `src/preprocess.py`, skill `leakage-check` | ✅ Done (2026-12-14) |
-| 6 | Baselines: 11 algorithms with TimeSeriesSplit CV + test: `src/baselines.py`, skill `run-baselines` → `results/baselines/` | ✅ Done (2026-12-14) |
-| 7 | Advanced: imbalance methods, threshold/cost, shuffled-vs-time CV experiment, overfitting analysis | ⏳ Todo |
+| 6 | Baselines: 11 algorithms with TimeSeriesSplit CV + test: `src/baselines.py`, skill `run-experiments` (was `run-baselines`) → `results/baselines/` | ✅ Done (2026-12-14) |
+| 7 | Advanced: imbalance methods, threshold/cost, shuffled-vs-time CV experiment, learning curves: `src/imbalance.py`, `src/thresholds.py`, `src/cv_shuffle.py`, `src/learning_curves.py` | ✅ Done (2026-12-14) |
 | 8 | Case studies (TP/TN/FP/FN), feature importance | ⏳ Todo |
 | 9 | Stacking (last experiment) | ⏳ Todo |
 | 10 | (Optional) PaySim as 3rd dataset | ⏳ Todo |
@@ -89,8 +89,96 @@ Observations:
   - SVM on ULB, test 0.781 vs CV 0.647 comes mainly from period differences plus PR-AUC noise; the subsampling explains only a small part. Refitting on 10 different 50k subsamples gives a test score of 0.757 ± 0.008. Per CV fold over the same 10 subsamples, the fold mean ± std is 0.692 ± 0 (fold 1 has fewer than 50k rows, so no subsampling), 0.776 ± 0.013, 0.693 ± 0.039, 0.553 ± 0.054 and 0.616 ± 0.014. The CV mean over all seeds is 0.666. The validation periods differ a lot in difficulty for an RBF-SVM trained on 50k rows: the test score is about fold-2 level, and folds 4–5 are hard (for the other supervised models fold 4 = 0.72–0.83). With only 97 test frauds the test PR-AUC is noisy: the bootstrap 95% CI is 0.704–0.852 (test sampling only, not time-blocked). The saved 0.781 (refit seed 142) is above all 10 diagnostic seeds, so it is slightly lucky.
 - Sparkov: 1,852,394 rows, 9,651 fraud (0.521%); train 0.579%, test 0.386% (drift). 999 cards, 693 merchants, 14 categories. Fraud median amount 390.0 vs legit 47.24. Fraud concentrated 22:00–03:59 (≈1.3–2.6% vs ≈0.1% otherwise) and in shopping_net, misc_net, grocery_pos. 98.3% of test cards also appear in train. Category/hour/age breakdowns in `results/eda/sparkov/` use train+test and are descriptive only.
 
-## Next step
+## Step 7 results (advanced)
 
-Step 7 (advanced): imbalance methods (class_weight, undersampling, SMOTE, ADASYN inside imblearn pipelines) on selected models; threshold rules incl. cost-based (from saved OOF/test scores); shuffled StratifiedKFold vs TimeSeriesSplit on Sparkov; learning curves.
+Code: `src/runner.py` (shared fit/CV, extracted from `baselines.py`; ULB lr/nb/xgb re-run gave identical json and bit-identical npz), `src/imbalance.py`, `src/thresholds.py`, `src/cv_shuffle.py`, `src/learning_curves.py`; skill `run-experiments`. Outputs under `results/{imbalance,thresholds,cv_shuffle,learning_curves}/`.
+
+**7a Imbalance handling**: LR, RF, XGBoost and MLP, with step-6 best hyperparameters held fixed. Methods:
+- class weight: balanced sample weights;
+- RandomUnderSampler, SMOTE, ADASYN: ratio 1:10, inside an imblearn Pipeline after StandardScaler.
+
+Same protocol as step 6. CV PR-AUC, with the change from "none" in brackets:
+
+| Model | ULB none | weight | under | SMOTE | ADASYN | Sparkov none | weight | under | SMOTE | ADASYN |
+|---|---|---|---|---|---|---|---|---|---|---|
+| LR | .701 | .718 (+.017) | .762 (+.061) | .753 (+.052) | .715 (+.014) | .593 | .406 (−.187) | .489 (−.104) | .492 (−.101) | .434 (−.159) |
+| RF | .775 | .776 (+.000) | .754 (−.022) | .774 (−.001) | .776 (+.001) | .951 | .957 (+.006) | .943 (−.008) | .962 (+.011) | .963 (+.012) |
+| XGBoost | .796 | .785 (−.010) | .769 (−.027) | .780 (−.016) | .770 (−.026) | .970 | .977 (+.007) | .963 (−.007) | .975 (+.005) | .975 (+.005) |
+| MLP | .767 | .745 (−.022) | .758 (−.009) | .710 (−.057) | .712 (−.055) | .965 | .946 (−.019) | .917 (−.048) | .953 (−.012) | .954 (−.011) |
+
+Sparkov test PR-AUC (none → best): XGBoost .968 → .978 (weight), RF .950 → .963 (ADASYN), MLP .964 (none best), LR .529 (none best).
+
+Findings:
+- On the ranking metric (PR-AUC), imbalance handling brings no consistent gain; for trees and MLP the changes stay within the CV std.
+- Undersampling is the worst or near-worst method for every tree model and MLP, because it discards most legit rows (about 98% on ULB, 94% on Sparkov).
+- LR flips sign between the datasets:
+  - ULB: resampling helps a little;
+  - Sparkov: it hurts a lot. LR is misspecified on Sparkov (see step-6 diagnostics). A plausible, not yet verified, explanation: reweighting pulls its single linear boundary toward the frauds, so many legit high-amount or night transactions are ranked above frauds.
+- MLP degrades with SMOTE/ADASYN on ULB (synthetic points in the 28-dim PCA space).
+- Rebalancing mainly shifts and recalibrates the scores. With the threshold re-chosen on OOF scores, F1 changes little.
+- Conclusion for the report: keep the natural ratio and handle imbalance through the metric (PR-AUC) and the threshold (7b). The only small, consistent gains are XGBoost + class weight and RF + SMOTE/ADASYN on Sparkov.
+
+**7b Threshold rules** (from saved step-6 scores; all rules fixed on OOF scores):
+- Cost model: a missed fraud costs its amount; each alert costs C_a = 5 (sensitivity analysis with 1 and 25).
+- Savings = 1 − cost / (total fraud amount).
+- Totals: ULB test 97 frauds, 11,596 total fraud amount; Sparkov test 2,145 frauds, 1,133,325.
+
+| Dataset / model | max-F1 (step 6): F1 / savings | cost-min global: F1 / savings | amount-aware: F1 / savings | oracle savings (test, reference) |
+|---|---|---|---|---|
+| Sparkov XGBoost | .922 / .948 | .712 / .975 | .758 / .979 | .975 |
+| Sparkov RF | .904 / .941 | .713 / .976 | .617 / .973 | .977 |
+| Sparkov MLP | .918 / .930 | .619 / .974 | .706 / .978 | .976 |
+| ULB XGBoost | .782 / .712 | .782 / .712 | .372 / .774 | .767 |
+| ULB MLP | .805 / .753 | .488 / .724 | .248 / .839 | .753 |
+| ULB Isolation Forest | .000 / −.037 | .115 / .250 | n/a | .321 |
+
+- On Sparkov the cost rule halves the missed-fraud loss (savings .948 → .975). It does so by raising about 2× as many alerts (0.38% → 0.67%) at lower precision, which is why its F1 drops. F1 and money are different objectives.
+- The amount-aware rule (alert if score × amount ≥ t) gives the highest savings on most models, sometimes above the single-threshold oracle (ULB MLP .839 vs .753).
+- ULB Isolation Forest: the max-F1 threshold fails on test (0 TP, worse than doing nothing). The cost rule recovers savings of .25, so the threshold-transfer problem is solved by choosing the threshold for the right objective.
+- Threshold stability: the per-fold max-F1 thresholds are tight on Sparkov (XGBoost .19–.38) but unstable on ULB (XGBoost .07–.96, only 31–84 frauds per fold). The median-of-folds rule gives almost the same test result as the pooled rule.
+- Alert budget: the OOF 99.5th-percentile score, applied to test. Realised test alert rates:
+  - Sparkov: 0.34–0.59%;
+  - ULB: 0.15–1.64%.
+
+  A fixed score threshold therefore does not fix the alert volume when the period changes (drift). Naive Bayes saturates at probability 1.0 and overshoots.
+- Cost sensitivity: as C_a rises from 1 to 25, the optimal number of alerts falls and savings drop (Sparkov XGBoost .991 → .927). The OOF-chosen threshold stays within about .001 of the test oracle on Sparkov. On ULB the gap is larger (XGBoost C_a = 25: .429 vs oracle .592), because too few frauds give a noisy cost curve.
+
+**7c Shuffled vs time-ordered CV** (Sparkov, labelled bonus; `results/cv_shuffle/sparkov/`). CV PR-AUC, with "minus locked test" in brackets:
+
+| Model | TSS mean ± std | TSS last fold (5/6) | Shuffled SKFold ± std | Shuffled, grouped by card ± std | Test |
+|---|---|---|---|---|---|
+| LR | .593 ± .042 (+.064) | .617 (+.087) | .604 ± .017 (+.075) | .606 ± .011 (+.076) | .529 |
+| RF | .951 ± .019 (+.001) | .968 (+.018) | .965 ± .003 (+.015) | .962 ± .006 (+.013) | .950 |
+| XGBoost | .970 ± .012 (+.001) | .980 (+.012) | .985 ± .002 (+.016) | .980 ± .005 (+.011) | .968 |
+| MLP | .965 ± .014 (+.001) | .979 (+.015) | .976 ± .004 (+.012) | .975 ± .006 (+.011) | .964 |
+
+- Accuracy of the estimate: for trees and MLP, the shuffled CV overstates the test score by .012–.016, while the TSS mean is within .001 of test.
+- Overconfidence: the shuffled CV understates the uncertainty about 5×, with std .002–.004 vs .012–.019 for TSS. Its folds all come from the same period, so they agree with each other but not with the future.
+- Size of the bias: honest, but small on Sparkov (≈ 1.5 points).
+  - The TSS last fold, at a similar training size, is just as high (+.012–.018 vs test). So most of the shuffled-vs-TSS-mean gap is training size plus period difficulty: test prevalence is .386% vs a train prevalence of .579%, and PR-AUC falls with prevalence.
+  - Same-card leakage is small: grouping by card lowers the shuffled CV by only .001–.005 (in the shuffled folds every validation card also appears in training; in the grouped folds none does).
+  - Plausible reasons for the small effect: the history features use past rows only, and this simulated data has little drift.
+- LR is the exception: every CV overstates its test score by .06–.09. The linear model is the most sensitive to the train→test shift.
+
+**7d Learning curves**
+
+**7d Learning curves** (`results/learning_curves/`):
+- ULB: RF, XGBoost and MLP rise with training size, and LR is flat (its train PR-AUC falls toward validation: high bias).
+- The "recent" subsets beat "random" at 50% for LR and XGBoost. However, the ULB validation fold has only 33 frauds, and the recent subsets' fraud counts differ (the most recent 10% has only 5 frauds).
+- Sparkov (validation = last fold, 0.57% fraud; pool 1.08M rows). Random-subset validation PR-AUC at 5% → 100% of the pool:
+  - XGBoost .929 → .980;
+  - RF .911 → .968;
+  - MLP .857 → .979;
+  - LR .602 → .617 (flat, high bias: its train PR-AUC ≈ validation ≈ .60).
+
+  Trees, XGBoost and MLP are still rising at 100%, so more data would still help. Trees have train PR-AUC 1.0, but validation keeps improving, so this is not harmful overfitting. For MLP the train–validation gap shrinks from .943 / .857 to .983 / .979.
+- Recency vs size: at equal size, "most recent" and "random" rows differ by ≤ .02 (XGBoost: random is better at small sizes; MLP and LR: recent is slightly better). Fraud counts are similar (e.g. 25%: 1,570 vs 1,532). On Sparkov, data size matters far more than recency (little drift). This confirms that the fold-5 > fold-1 trend in step 6 is mainly a data-size effect.
+
+## Report notes (user requests, 2026-12-14)
+
+- SVM on ULB: report the test PR-AUC as the mean over 10 training subsamples, 0.757 ± 0.008, and state that 0.781 is a single run (refit seed 142). Source: `results/baselines/diagnostics_step6.json`.
+- Put the LR splines / interaction table (fold 5: plain 0.618 → splines 0.846 → + category × numeric 0.945, XGBoost 0.980) in the Discussion, as evidence that LR's low Sparkov score is underfitting of a non-linear fraud pattern.
+
+## Next step
 
 Step 8 (planned, user request 2026-12-14): case studies (TP/TN/FP/FN) + SHAP, PLUS a feature-group ablation on Sparkov: re-run the top models (XGBoost, RF, MLP, LR) with the 8 per-card history features removed (`is_first_txn` … `amt_to_card_mean`), same protocol, and report the PR-AUC drop. SHAP alone cannot prove the history features cause the high Sparkov scores (Sparkov is simulated, its fraud pattern may be simple from amount/hour/category alone).

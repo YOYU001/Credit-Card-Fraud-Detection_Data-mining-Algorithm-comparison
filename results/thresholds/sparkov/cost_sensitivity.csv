@@ -1,0 +1,34 @@
+model,C_a,rule,alerts,recall,precision,savings,oracle_savings
+Logistic Regression,1.0,cost_global,43248,0.85,0.042,0.933,0.935
+Logistic Regression,5.0,cost_global,9491,0.756,0.171,0.872,0.876
+Logistic Regression,25.0,cost_global,3610,0.676,0.401,0.778,0.778
+Naive Bayes,1.0,cost_global,23016,0.811,0.076,0.942,0.942
+Naive Bayes,5.0,cost_global,15991,0.778,0.104,0.876,0.877
+Naive Bayes,25.0,cost_global,6311,0.685,0.233,0.75,0.758
+KNN,1.0,cost_global,6704,0.877,0.281,0.953,0.956
+KNN,5.0,cost_global,6290,0.872,0.297,0.93,0.931
+KNN,25.0,cost_global,3383,0.808,0.512,0.847,0.849
+Decision Tree,1.0,cost_global,4557,0.925,0.436,0.967,0.968
+Decision Tree,5.0,cost_global,3596,0.914,0.545,0.945,0.952
+Decision Tree,25.0,cost_global,2723,0.886,0.698,0.883,0.893
+SVM (RBF),1.0,cost_global,11020,0.929,0.181,0.969,0.97
+SVM (RBF),5.0,cost_global,6317,0.908,0.308,0.942,0.944
+SVM (RBF),25.0,cost_global,3242,0.853,0.564,0.878,0.879
+Random Forest,1.0,cost_global,5091,0.969,0.408,0.992,0.992
+Random Forest,5.0,cost_global,3644,0.962,0.566,0.976,0.977
+Random Forest,25.0,cost_global,2400,0.925,0.827,0.926,0.927
+AdaBoost,1.0,cost_global,7363,0.973,0.283,0.989,0.989
+AdaBoost,5.0,cost_global,4847,0.96,0.425,0.97,0.971
+AdaBoost,25.0,cost_global,3364,0.942,0.6,0.909,0.914
+XGBoost,1.0,cost_global,5882,0.988,0.36,0.991,0.992
+XGBoost,5.0,cost_global,3749,0.978,0.56,0.975,0.975
+XGBoost,25.0,cost_global,2655,0.961,0.776,0.927,0.927
+MLP,1.0,cost_global,6205,0.982,0.339,0.99,0.991
+MLP,5.0,cost_global,4628,0.978,0.453,0.974,0.976
+MLP,25.0,cost_global,2793,0.959,0.736,0.922,0.924
+Isolation Forest,1.0,cost_global,89709,0.819,0.02,0.877,0.884
+Isolation Forest,5.0,cost_global,39525,0.709,0.038,0.738,0.766
+Isolation Forest,25.0,cost_global,13932,0.552,0.085,0.47,0.498
+Autoencoder,1.0,cost_global,115413,0.845,0.016,0.843,0.885
+Autoencoder,5.0,cost_global,28464,0.769,0.058,0.783,0.812
+Autoencoder,25.0,cost_global,8373,0.667,0.171,0.636,0.653

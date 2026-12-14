@@ -1,0 +1,183 @@
+{
+  "model": "lr",
+  "label": "Logistic Regression",
+  "method": "adasyn",
+  "dataset": "sparkov",
+  "protocol": {
+    "model": "lr",
+    "method": "adasyn",
+    "params": {
+      "C": 1.0
+    },
+    "ratio": 0.1,
+    "seed": 42,
+    "estimator": "Pipeline(steps=[('scale', StandardScaler()),\n                ('sampler', ADASYN(random_state=42, sampling_strategy=0.1)),\n                ('model', LogisticRegression(max_iter=2000))])",
+    "features": [
+      "log_amt",
+      "hour",
+      "hour_sin",
+      "hour_cos",
+      "day_of_week",
+      "age",
+      "gender_male",
+      "log_city_pop",
+      "distance_km",
+      "is_first_txn",
+      "log_secs_since_prev",
+      "n_txn_1h",
+      "n_txn_24h",
+      "n_txn_7d",
+      "amt_sum_24h",
+      "card_mean_amt_past",
+      "amt_to_card_mean",
+      "category=entertainment",
+      "category=food_dining",
+      "category=gas_transport",
+      "category=grocery_net",
+      "category=grocery_pos",
+      "category=health_fitness",
+      "category=home",
+      "category=kids_pets",
+      "category=misc_net",
+      "category=misc_pos",
+      "category=personal_care",
+      "category=shopping_net",
+      "category=shopping_pos",
+      "category=travel"
+    ],
+    "data_sha1": "2d5b1c6455c91d69f23f1ab19ba30d04b7dbf322",
+    "threshold_rule": "max_f1_pooled_oof",
+    "folds": [
+      [
+        216115,
+        216115,
+        432227
+      ],
+      [
+        432227,
+        432227,
+        648339
+      ],
+      [
+        648339,
+        648339,
+        864451
+      ],
+      [
+        864451,
+        864451,
+        1080563
+      ],
+      [
+        1080563,
+        1080563,
+        1296675
+      ]
+    ]
+  },
+  "params": {
+    "C": 1.0
+  },
+  "cv_pr_auc_mean": 0.43386760107644895,
+  "cv_pr_auc_std": 0.03413122399048516,
+  "folds": [
+    {
+      "fold": 1,
+      "pr_auc": 0.412424724462061,
+      "roc_auc": 0.9765280454857392,
+      "prevalence": 0.004877100762567557,
+      "train_pr_auc": 0.5241065989883986,
+      "fit_rows": 216115,
+      "fit_s": 1.1519160270690918,
+      "convergence_warnings": 0,
+      "other_warnings": [],
+      "n_iter": 14
+    },
+    {
+      "fold": 2,
+      "pr_auc": 0.40516038571507673,
+      "roc_auc": 0.9761036929803781,
+      "prevalence": 0.004770674465092175,
+      "train_pr_auc": 0.4570591439093478,
+      "fit_rows": 432227,
+      "fit_s": 2.9350273609161377,
+      "convergence_warnings": 0,
+      "other_warnings": [],
+      "n_iter": 14
+    },
+    {
+      "fold": 3,
+      "pr_auc": 0.41433484538998056,
+      "roc_auc": 0.9802514034919729,
+      "prevalence": 0.005048308284593174,
+      "train_pr_auc": 0.42035536163140397,
+      "fit_rows": 648339,
+      "fit_s": 6.199661016464233,
+      "convergence_warnings": 0,
+      "other_warnings": [],
+      "n_iter": 14
+    },
+    {
+      "fold": 4,
+      "pr_auc": 0.48553879702700486,
+      "roc_auc": 0.9841846571878877,
+      "prevalence": 0.0063069149329977045,
+      "train_pr_auc": 0.42608018404929643,
+      "fit_rows": 864451,
+      "fit_s": 9.303791046142578,
+      "convergence_warnings": 0,
+      "other_warnings": [],
+      "n_iter": 16
+    },
+    {
+      "fold": 5,
+      "pr_auc": 0.4518792527881216,
+      "roc_auc": 0.9846268988266543,
+      "prevalence": 0.005668357148145406,
+      "train_pr_auc": 0.4301232907855844,
+      "fit_rows": 1080563,
+      "fit_s": 13.193020820617676,
+      "convergence_warnings": 0,
+      "other_warnings": [],
+      "n_iter": 16
+    }
+  ],
+  "oof": {
+    "pr_auc": 0.4345358145422862,
+    "roc_auc": 0.9802542165166336,
+    "prevalence": 0.005334271118679203,
+    "threshold": 0.8497879505157471,
+    "tp": 3832,
+    "fp": 3802,
+    "fn": 1932,
+    "tn": 1070994,
+    "precision": 0.5019648938957296,
+    "recall": 0.6648160999306038,
+    "f1": 0.5720256754739513,
+    "mcc": 0.575106886720128,
+    "accuracy": 0.9946934922632709
+  },
+  "refit": {
+    "fit_rows": 1296675,
+    "fit_s": 8.19464898109436,
+    "train_pr_auc": 0.4185427383218085,
+    "convergence_warnings": 0,
+    "other_warnings": [],
+    "n_iter": 15
+  },
+  "test": {
+    "pr_auc": 0.34296355083569174,
+    "roc_auc": 0.9814769345876297,
+    "prevalence": 0.0038598644278853163,
+    "threshold": 0.8497879505157471,
+    "tp": 1421,
+    "fp": 2107,
+    "fn": 724,
+    "tn": 551467,
+    "precision": 0.4027777777777778,
+    "recall": 0.6624708624708625,
+    "f1": 0.5009695046712499,
+    "mcc": 0.5142294203998412,
+    "accuracy": 0.9949056987434297
+  }
+}

@@ -1,0 +1,184 @@
+{
+  "model": "mlp",
+  "label": "MLP",
+  "method": "smote",
+  "dataset": "ulb",
+  "protocol": {
+    "model": "mlp",
+    "method": "smote",
+    "params": {
+      "alpha": 0.01
+    },
+    "ratio": 0.1,
+    "seed": 42,
+    "estimator": "Pipeline(steps=[('scale', StandardScaler()),\n                ('sampler', SMOTE(random_state=42, sampling_strategy=0.1)),\n                ('model',\n                 MLPClassifier(alpha=0.01, batch_size=1024,\n                               hidden_layer_sizes=(64, 32), max_iter=30,\n                               random_state=42))])",
+    "features": [
+      "V1",
+      "V2",
+      "V3",
+      "V4",
+      "V5",
+      "V6",
+      "V7",
+      "V8",
+      "V9",
+      "V10",
+      "V11",
+      "V12",
+      "V13",
+      "V14",
+      "V15",
+      "V16",
+      "V17",
+      "V18",
+      "V19",
+      "V20",
+      "V21",
+      "V22",
+      "V23",
+      "V24",
+      "V25",
+      "V26",
+      "V27",
+      "V28",
+      "log_amount",
+      "hour",
+      "hour_sin",
+      "hour_cos"
+    ],
+    "data_sha1": "950007bd141ca401a42c90d5e893e4e73420de17",
+    "threshold_rule": "max_f1_pooled_oof",
+    "folds": [
+      [
+        35052,
+        35052,
+        70100
+      ],
+      [
+        70100,
+        70100,
+        105148
+      ],
+      [
+        105148,
+        105148,
+        140196
+      ],
+      [
+        140196,
+        140196,
+        175244
+      ],
+      [
+        175244,
+        175244,
+        210292
+      ]
+    ]
+  },
+  "params": {
+    "alpha": 0.01
+  },
+  "cv_pr_auc_mean": 0.7100115266083915,
+  "cv_pr_auc_std": 0.07778147618362961,
+  "folds": [
+    {
+      "fold": 1,
+      "pr_auc": 0.803951016636571,
+      "roc_auc": 0.9341533580737709,
+      "prevalence": 0.0020828577950239673,
+      "train_pr_auc": 0.9949887649239588,
+      "fit_rows": 35052,
+      "fit_s": 4.833059787750244,
+      "convergence_warnings": 1,
+      "other_warnings": [],
+      "n_iter": 30
+    },
+    {
+      "fold": 2,
+      "pr_auc": 0.7614521269977653,
+      "roc_auc": 0.9174416636626603,
+      "prevalence": 0.001483679525222552,
+      "train_pr_auc": 0.9975376770680834,
+      "fit_rows": 70100,
+      "fit_s": 6.711044788360596,
+      "convergence_warnings": 1,
+      "other_warnings": [],
+      "n_iter": 30
+    },
+    {
+      "fold": 3,
+      "pr_auc": 0.6679506310035352,
+      "roc_auc": 0.930016941080231,
+      "prevalence": 0.0008845012554211367,
+      "train_pr_auc": 1.0,
+      "fit_rows": 105148,
+      "fit_s": 11.18660569190979,
+      "convergence_warnings": 1,
+      "other_warnings": [],
+      "n_iter": 30
+    },
+    {
+      "fold": 4,
+      "pr_auc": 0.6053306030841975,
+      "roc_auc": 0.8943515370912123,
+      "prevalence": 0.0023967130792056607,
+      "train_pr_auc": 0.9997729867149708,
+      "fit_rows": 140196,
+      "fit_s": 13.461316585540771,
+      "convergence_warnings": 1,
+      "other_warnings": [],
+      "n_iter": 30
+    },
+    {
+      "fold": 5,
+      "pr_auc": 0.7113732553198888,
+      "roc_auc": 0.880834187945426,
+      "prevalence": 0.0009415658525450811,
+      "train_pr_auc": 0.9983525877654522,
+      "fit_rows": 175244,
+      "fit_s": 15.913657426834106,
+      "convergence_warnings": 1,
+      "other_warnings": [],
+      "n_iter": 30
+    }
+  ],
+  "oof": {
+    "pr_auc": 0.6791199156130026,
+    "roc_auc": 0.9113404660650714,
+    "prevalence": 0.0015578635014836795,
+    "threshold": 0.8936595320701599,
+    "tp": 196,
+    "fp": 56,
+    "fn": 77,
+    "tn": 174911,
+    "precision": 0.7777777777777778,
+    "recall": 0.717948717948718,
+    "f1": 0.7466666666666666,
+    "mcc": 0.7468867680651305,
+    "accuracy": 0.9992410408582515
+  },
+  "refit": {
+    "fit_rows": 210292,
+    "fit_s": 95.46738243103027,
+    "train_pr_auc": 0.9980311846440468,
+    "convergence_warnings": 1,
+    "other_warnings": [],
+    "n_iter": 30
+  },
+  "test": {
+    "pr_auc": 0.7505561691995655,
+    "roc_auc": 0.9459741633349448,
+    "prevalence": 0.0013209140180297954,
+    "threshold": 0.8936595320701599,
+    "tp": 71,
+    "fp": 13,
+    "fn": 26,
+    "tn": 73324,
+    "precision": 0.8452380952380952,
+    "recall": 0.7319587628865979,
+    "f1": 0.7845303867403314,
+    "mcc": 0.7863016021302125,
+    "accuracy": 0.9994689108587302
+  }
+}
