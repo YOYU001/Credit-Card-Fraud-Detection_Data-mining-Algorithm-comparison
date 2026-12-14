@@ -1,0 +1,29 @@
+# Python 3.11 (conda env: data_mining_final_project)
+
+# Data handling
+numpy==2.4.6
+pandas==3.1.2
+scipy==1.17.1
+pyarrow==26.0.1
+
+# Models and imbalance handling
+scikit-learn==1.9.1
+xgboost==3.2.0
+lightgbm==4.7.0
+imbalanced-learn==0.14.2
+
+# Visualization and explainability
+matplotlib==3.11.2
+seaborn==0.13.2
+shap==0.51.0
+
+# Data download
+kaggle==2.2.5
+openml==0.15.2
+python-dotenv==1.2.4
+
+# Notebook, utilities, report
+jupyter==1.1.1
+ipykernel==7.4.0
+tqdm==4.70.1
+python-docx==1.2.0

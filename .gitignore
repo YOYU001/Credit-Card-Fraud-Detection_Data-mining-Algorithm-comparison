@@ -1,0 +1,17 @@
+# Secrets
+.env
+
+# Course materials (not tracked)
+background_info/
+
+# Datasets (large, re-downloadable)
+data/
+
+# Local Claude Code settings
+.claude/settings.local.json
+
+# Python
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+.venv/
