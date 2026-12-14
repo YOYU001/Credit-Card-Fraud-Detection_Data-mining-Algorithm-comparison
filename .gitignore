@@ -10,6 +10,9 @@ data/
 # Local Claude Code settings
 .claude/settings.local.json
 
+# Editor settings
+.vscode/
+
 # Python
 __pycache__/
 *.py[cod]
