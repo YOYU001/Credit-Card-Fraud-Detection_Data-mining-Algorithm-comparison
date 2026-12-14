@@ -9,6 +9,7 @@ All project rules (datasets, algorithms, evaluation protocol, leakage rules, rep
 ## User commands
 
 - **「小插播」** = urgent new information from the user. Whenever a message contains「小插播」, stop what you are doing (whatever the task or step), read it first and handle it first. Then tell the user where you paused and resume the interrupted work.
+- **Context reminder**: when the conversation's context usage exceeds about 100,000 tokens, remind the user to run `/compact` (say it at the end of your reply, once per crossing). Before suggesting it, make sure `Progress.md` is up to date so nothing is lost when the context is summarized.
 
 ## Claude Code specifics
 
