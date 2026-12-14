@@ -1,4 +1,4 @@
-"""Run one experiment of steps 6-7 for one or both datasets, with logging, then build its report.
+"""Run one experiment of steps 6-8 for one or both datasets, with logging, then build its report.
 
 Calls the experiment's script in src/ with the project's conda interpreter (not `conda run`,
 which buffers output), appends to logs/<experiment>_<ds>.log, and finally builds the report.
@@ -9,6 +9,8 @@ Experiments:
     thresholds       step 7b: threshold rules from saved scores (src/thresholds.py; no training)
     cv_shuffle       step 7c: shuffled vs time-ordered CV, Sparkov only (src/cv_shuffle.py)
     learning_curves  step 7d: learning curves on a fixed validation period (src/learning_curves.py)
+    final_model      step 8a: final XGBoost + cost threshold, cost sensitivity, SHAP, case studies (src/final_model.py)
+    ablation         step 8b: Sparkov without the per-card history features (src/ablation.py)
 
 Usage:
     python .claude/skills/run-experiments/scripts/run_experiment.py --experiment baselines --dataset ulb [--models lr,xgb] [--force]
@@ -32,6 +34,8 @@ EXPERIMENTS = {
     "thresholds": ("thresholds.py", ["ulb", "sparkov"], True, False),
     "cv_shuffle": ("cv_shuffle.py", ["sparkov"], False, True),
     "learning_curves": ("learning_curves.py", ["ulb", "sparkov"], True, True),
+    "final_model": ("final_model.py", ["ulb", "sparkov"], True, False),
+    "ablation": ("ablation.py", ["sparkov"], False, True),
 }
 
 
@@ -65,6 +69,10 @@ def main() -> int:
         log = ROOT / "logs" / f"{args.experiment}_{ds}.log"
         base = [args.python, str(script)] + (["--dataset", ds] if takes_ds else [])
         if not split_report:  # computes and writes its report in one go
+            if args.report_only:
+                print(f"{args.experiment} has no report-only mode (it always recomputes everything); "
+                      "run it without --report-only")
+                return 2
             if args.models or args.force:
                 print(f"note: {args.experiment} has no --models / --force (it always recomputes everything)")
             rc = run(base, log)

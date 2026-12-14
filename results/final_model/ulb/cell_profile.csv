@@ -1,0 +1,6 @@
+group,n,median score,median amount,share amount > 500,median hour
+TP,68,0.998,2.95,0.088,18.2
+FN,29,0.000313,7.59,0.069,18.8
+"FN, 10 largest amount",10,0.00313,191.38,0.2,19.2
+FP,9,0.421,2.0,0.111,21.3
+TN (random 20k),20000,2.96e-06,19.95,0.031,18.7

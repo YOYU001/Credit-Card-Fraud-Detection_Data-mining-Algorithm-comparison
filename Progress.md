@@ -14,7 +14,7 @@ Due: **2026-12-19 23:59** (Brightspace). Rules and plan: see `AGENTS.md`.
 | 5 | Preprocessing + Sparkov feature engineering + future-leakage check: `src/preprocess.py`, skill `leakage-check` | ✅ Done (2026-12-14) |
 | 6 | Baselines: 11 algorithms with TimeSeriesSplit CV + test: `src/baselines.py`, skill `run-experiments` (was `run-baselines`) → `results/baselines/` | ✅ Done (2026-12-14) |
 | 7 | Advanced: imbalance methods, threshold/cost, shuffled-vs-time CV experiment, learning curves: `src/imbalance.py`, `src/thresholds.py`, `src/cv_shuffle.py`, `src/learning_curves.py` | ✅ Done (2026-12-14) |
-| 8 | Case studies (TP/TN/FP/FN), feature importance | ⏳ Todo |
+| 8 | Final model + cost sensitivity, SHAP / permutation importance, case studies (TP/TN/FP/FN, largest FN), history-feature ablation: `src/final_model.py`, `src/ablation.py` | ✅ Done (2026-12-14) |
 | 9 | Stacking (last experiment) | ⏳ Todo |
 | 10 | (Optional) PaySim as 3rd dataset | ⏳ Todo |
 | 11 | Write report (2–4 pages) + AI usage statement | ⏳ Todo |
@@ -41,6 +41,7 @@ Due: **2026-12-19 23:59** (Brightspace). Rules and plan: see `AGENTS.md`.
 - 2026-12-14: Baseline protocol: TimeSeriesSplit(5) on train → best grid config by mean CV PR-AUC → threshold = max-F1 on pooled OOF scores → refit on full train → test once. ULB validation frauds per fold after dedup: 73, 52, 31, 84, 33 (Sparkov: 1054, 1031, 1091, 1363, 1225).
 - 2026-12-14: Training-row caps (random, class ratio kept; validation/test always fully scored): SVM 50k (both datasets), KNN 200k (Sparkov), AdaBoost 300k (Sparkov; depth-3 AdaBoost took 18 min per config on ULB), Autoencoder 300k (Sparkov). MLP = at most 30 epochs, stops earlier when the training loss stops improving (sklearn `tol`, 10 epochs); no validation-based early stopping.
 - 2026-12-14: Sparkov `category` one-hot is done before CV with the fixed 14-level category list (stateless); scalers stay in the pipelines.
+- 2026-12-14: **Final model** (fixed before any case study, user request): XGBoost (step-6 best params, max_depth 8), natural class ratio, decision = cost-minimising global threshold at C_a = 5 chosen on OOF scores (`cost_global`). Kept the simple score threshold as the main rule; the amount-aware rule (score × amount) is reported next to it in the sensitivity analysis. Reasons are a priori or validation-based: best or near-best CV PR-AUC; no large CV gain from rebalancing (7a); the cost rule targets the business objective, with C_a = 5 assumed in advance. The 7b rule comparison was scored on test, so the report must call it a post-hoc confirmation, not the basis of the choice. The threshold value comes from OOF only.
 
 ## Baseline results (step 6, test PR-AUC; CV mean ± std in brackets)
 
@@ -61,7 +62,7 @@ Source: `results/baselines/{ulb,sparkov}/summary.md`. Test prevalence: ULB 0.001
 | Autoencoder | 0.090 (0.175 ± 0.193) | 0.208 (0.263 ± 0.052) |
 
 Observations:
-- Ensembles of trees and the MLP lead on both datasets; Sparkov scores are much higher, plausibly thanks to the card-history features (to be checked with SHAP + a remove-history-features ablation in step 8; Sparkov is simulated, so its fraud pattern may also simply be easier).
+- Ensembles of trees and the MLP lead on both datasets; Sparkov scores are much higher, partly thanks to the card-history features. The step-8 ablation shows they are worth .076–.094 test PR-AUC, but without them Sparkov is still easier (.87–.89), since it is simulated.
 - On ULB the top 6 models are within 0.033 test PR-AUC (MLP 0.798 … AdaBoost 0.765), the same order as the CV stds (≈0.03–0.09; KNN 0.027): no clear winner with only 97 test frauds.
 - Sparkov per-fold CV PR-AUC: fold 5 > fold 1 for all 11 models; monotone non-decreasing for DT, KNN, XGBoost, MLP; SVM, RF, AdaBoost nearly so (dips ≤ 0.0006). NOT purely a data-size effect: SVM (50k), KNN (~200k), AdaBoost and AE (300k from fold 2) train on capped rows, and validation prevalence also rises (0.49% → 0.63% in fold 4). A clean data-size effect needs the step-7 learning curves (fixed validation set).
 - ROC-AUC is misleading: Naive Bayes on ULB has ROC-AUC 0.962 but PR-AUC 0.050; accuracy is ≥ 0.98 for every model (≥ 0.99 for all but ULB Naive Bayes).
@@ -177,11 +178,67 @@ Findings:
   Trees, XGBoost and MLP are still rising at 100%, so more data would still help. Trees have train PR-AUC 1.0, but validation keeps improving, so this is not harmful overfitting. For MLP the train–validation gap shrinks from .943 / .857 to .983 / .979.
 - Recency vs size: at equal size, "most recent" and "random" rows differ by ≤ .02 (XGBoost: random is better at small sizes; MLP and LR: recent is slightly better). Fraud counts are similar from 25% up (1,570 vs 1,532). Below that, the recent subsets have about 20% more frauds (5%: 370 vs 314; 10%: 758 vs 628). On Sparkov, data size matters far more than recency (little drift). This supports reading the fold-5 > fold-1 trend in step 6 as largely a data-size effect (the step-6 validation folds also differ in prevalence, so it is not a clean proof).
 
+## Step 8 results (final model, explanations, ablation)
+
+Code: `src/final_model.py` (8a), `src/ablation.py` (8b); skill `run-experiments --experiment final_model|ablation`. Outputs: `results/final_model/{ulb,sparkov}/`, `results/ablation/sparkov/`.
+
+**8a Final model** = XGBoost, natural ratio, `cost_global` threshold at C_a = 5 (OOF). The refit reproduces the saved step-6 test scores exactly (max |diff| = 0 on both datasets).
+
+| Dataset | threshold | alerts (rate) | TP / FP / FN | precision | recall | F1 | savings (max-F1 rule) |
+|---|---|---|---|---|---|---|---|
+| Sparkov | .0031 | 3,749 (0.67%) | 2098 / 1651 / 47 | .560 | .978 | .712 | .975 (.948) |
+| ULB | .2305 | 77 (0.10%) | 68 / 9 / 29 | .883 | .701 | .782 | .712 (.712; same alerts) |
+
+Cost sensitivity, C_a ∈ {1, 5, 20, 50} (thresholds re-fixed on OOF for each C_a; XGBoost, RF, MLP, LR from saved scores; `results/final_model/<ds>/cost_sensitivity.csv`):
+- Sparkov: **stable**. For every C_a, cost_global beats the max-F1 rule in savings for 4/4 models (XGBoost .991/.975/.938/.869 vs .955/.948/.920/.864), and stays within .000–.004 of the test oracle. The amount-aware rule is ≥ cost_global for 3/4 models at C_a 1–20 and 4/4 at 50. Model ranking: RF ≈ XGBoost > MLP > LR at every C_a. As C_a rises the optimal alert count falls (XGBoost 5,882 → 2,253 alerts) and the cost rule converges to the max-F1 rule (C_a = 50: F1 .911 vs .922).
+- ULB: **not stable**.
+  - cost_global ≥ max-F1 for 3/4 models at C_a 1 and 5, but only 1/4 at C_a 20 and 50. XGBoost at C_a 50: .294 vs max-F1 .413; the best single score threshold on test is .422.
+  - The amount-aware rule is the most robust there: ≥ cost_global for 4/4 at C_a 50; XGBoost .610.
+  - `oracle` bounds score-threshold rules only, so the amount-aware rule can exceed it.
+  - Likely cause (hypothesis): only 273 OOF frauds, so the OOF cost curve is noisy.
+- Drift of the cost-optimal threshold (`cost_threshold_drift.csv`), XGBoost, C_a = 5: Sparkov per-fold optimum .0025–.0102, pooled OOF .0031 (used), test optimum .0119 (the cost curve is flat there, so savings still match the oracle: .975 vs .975). ULB per-fold optimum .0015–.97, test optimum .0056 (used .2305). The best threshold moves between periods, the evidence for the recommendation below.
+
+Feature importance (Sparkov, final XGBoost):
+- Exact TreeSHAP, in log-odds. Groups: the `category` one-hot columns are summed, and so are hour / hour_sin / hour_cos (one time-of-day group).
+- Top by mean |SHAP| on random test rows: log_amt 2.15, amt_sum_24h 1.26, hour 1.14, category 1.01, amt_to_card_mean .69, log_secs_since_prev .47, n_txn_24h .46.
+- Permutation (drop in test PR-AUC from .968 when the group is shuffled): log_amt .907, category .540, amt_sum_24h .220, hour .194, age .046, n_txn_24h .033; every other group < .03.
+- The 8 history features hold 40% of mean |SHAP| (36% on frauds, 39% of gain). `is_first_txn` is unused (≈ 0).
+- Beeswarm: high amount, high past-24h spend, night hours (hour_cos high) and amount ≫ the card's past mean push toward fraud. Many transactions in the past 24h / 7 days push toward legit: many small purchases are normal, while fraud shows few but large amounts.
+- ULB: V14 dominates for frauds (mean |SHAP| on frauds 5.96, permutation drop .470, 77% of gain). By permutation drop, the next are V7 .245, V4 .055, V12 .024. On random rows (mostly legit), V4 has the largest mean |SHAP| (1.39 vs V14 .77). The PCA features are not interpretable, so the report discusses ULB importance only briefly.
+
+Case studies (`case_studies.csv`, `large_fn.csv`, `cell_profile.csv`, `fn_vs_tp_shap.csv`), Sparkov:
+- TP: the typical fraud is a large amount (median 404, 5.5× the card's past mean) at night (85% between 22h and 04h), in shopping_net / grocery_pos / misc_net, after heavy spending in the past 24 h (median past-24h spend 1,834).
+- FP (1,651): mostly small night-time transactions after above-normal spending (median amount 25.7; 63% at night; median past-24h spend 515 vs 206 for a random 20k TN sample and 1,834 for TP; `cell_profile.csv`), i.e. legit purchases that partly look like the burst pattern. At C_a = 5 each costs only 5; the cost rule accepts them on purpose.
+- FN (47): mostly small (median 47.6, 0.78× card mean), in daytime (only 43% at night) and in low-fraud categories (travel, personal_care, kids_pets). 34% are the card's first fraud vs 9% of TP: no burst yet, so the velocity features give no signal.
+- **The 10 largest-amount FN** (586–1,054, about 9–16× the card's past mean, range 8.9–16.4; scores .0002–.0022 vs threshold .0031):
+  - `amt_sum_24h` is among the top-3 pushes toward legit for 8/10.
+  - Category is among the top-3 pushes toward legit for 7/10 (misc_net 5/10).
+  - Two different patterns:
+    1. **The 5 largest** (776–1,054) are single large purchases on a quiet card: past-24h spend 0–133, and `amt_sum_24h` is their strongest push toward legit (SHAP −2.8 to −3.4). 4 of the 5 are the card's first fraud, and 3 are in daytime (07–12h). This is unlike the typical night-time burst.
+    2. **The other 5** (586–630) are at night, mostly after heavy spending (past-24h spend 170–1,809; 4 of them on cards with earlier frauds). For all 5, category (misc_net / misc_pos / shopping_pos) is among the top-3 pushes toward legit; for 2 of them, so is a busy card (n_txn_24h).
+  - The amount-aware rule would catch 4/10.
+- ULB: amount does not explain the misses (median amount FN 7.59 vs TP 2.95; share > 500: .069 vs .088). The FN lack the PCA fraud signal: FN − TP mean SHAP is V14 −6.27, V7 −2.57, V12 −1.25 (mean SHAP of V14: FN 1.44, TP 7.71). The largest FN (1,097) has V14 = +.99 (normal), so the PCA features carry no fraud signal for it.
+
+**8b Ablation (Sparkov, the 8 per-card history features removed)**: same protocol as step 6. `results/ablation/sparkov/summary.md`, `ablation.png`.
+
+| Model | CV all → no history | test all → no history (drop) | test F1 all / no hist. | folds worse |
+|---|---|---|---|---|
+| XGBoost | .970 → .899 | .968 → .874 (−.094) | .922 / .818 | 5/5 |
+| RF | .951 → .893 | .950 → .874 (−.076) | .904 / .843 | 5/5 |
+| MLP | .965 → .899 | .964 → .889 (−.076) | .918 / .842 | 5/5 |
+| LR | .593 → .427 | .529 → .376 (−.153) | .609 / .455 | 5/5 |
+
+- The history features are worth 7–9 PR-AUC points for the strong models (−.058 to −.071 CV, consistent in 5/5 folds) and 15 points for LR. This confirms the SHAP reading (≈ 40% of attribution) causally.
+- Without them, Sparkov is still easy: .87–.89 test PR-AUC from amount, hour, category and demographics alone, above every ULB model (best .78). So both explanations hold: the simulated fraud pattern is simple, and the history features add a large, consistent gain on top.
+- Without history, the three strong models end up equal (.874–.889), so the XGBoost lead in step 6 comes partly from exploiting the history features best.
+- Run note: the ablation RF/MLP ran at the same time as the Sparkov final_model job. That affects speed only; the fits are seeded and deterministic, and nothing ran out of memory.
+
 ## Report notes (user requests, 2026-12-14)
 
 - SVM on ULB: report the test PR-AUC as the mean over 10 training subsamples, 0.757 ± 0.008, and state that 0.781 is a single run (refit seed 142). Source: `results/baselines/diagnostics_step6.json`.
+- Recommendation (user request): thresholds are not stable over time (8a drift table; 7b alert-budget drift), so in production **re-calibrate the threshold periodically** on recent labelled data (e.g. monthly, or when the alert rate drifts from its target), and re-check the C_a assumption with the review team.
 - Put the LR splines / interaction table (fold 5: plain 0.618 → splines 0.846 → + category × numeric 0.945, XGBoost 0.980) in the Discussion, as evidence that LR's low Sparkov score is underfitting of a non-linear fraud pattern.
 
 ## Next step
 
-Step 8 (planned, user request 2026-12-14): case studies (TP/TN/FP/FN) + SHAP, PLUS a feature-group ablation on Sparkov: re-run the top models (XGBoost, RF, MLP, LR) with the 8 per-card history features removed (`is_first_txn` … `amt_to_card_mean`), same protocol, and report the PR-AUC drop. SHAP alone cannot prove the history features cause the high Sparkov scores (Sparkov is simulated, its fraud pattern may be simple from amount/hour/category alone).
+Step 9: stacking (last experiment). Plan: level-1 = OOF scores of the step-6 models (already saved in `data/predictions/<ds>/*.npz`; same TimeSeriesSplit folds), meta-learner = logistic regression trained on the OOF scores with its own time-ordered CV on the OOF rows (e.g. train on OOF folds 1..k, validate on fold k+1), then apply to the test scores of the refit base models. Question: does it beat the final XGBoost (test PR-AUC .968 Sparkov / .778 ULB)? "No, not worth the complexity" is acceptable. Then step 11 (report); step 10 (PaySim) only if time allows.

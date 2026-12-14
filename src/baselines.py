@@ -59,7 +59,8 @@ def protocol(ds: Dataset, key: str, folds) -> dict:
     return json.loads(json.dumps(p))
 
 
-def run_model(ds: Dataset, key: str, folds, out_dir: Path) -> dict:
+def run_model(ds: Dataset, key: str, folds, out_dir: Path, pred_dir: Path | None = None) -> dict:
+    """pred_dir: where the OOF/test score npz goes (default data/predictions/<ds>/)."""
     spec = MODELS[key]
     cap = spec.max_train.get(ds.name)
     X, y = ds.X_train, ds.y_train
@@ -84,8 +85,9 @@ def run_model(ds: Dataset, key: str, folds, out_dir: Path) -> dict:
                       SEED + 100)
     test = r["scores"]["test"]
 
-    PRED.joinpath(ds.name).mkdir(parents=True, exist_ok=True)
-    np.savez_compressed(PRED / ds.name / f"{key}.npz", oof_idx=oof_idx, oof_fold=oof_fold, oof_score=oof,
+    pred_dir = PRED / ds.name if pred_dir is None else pred_dir
+    pred_dir.mkdir(parents=True, exist_ok=True)
+    np.savez_compressed(pred_dir / f"{key}.npz", oof_idx=oof_idx, oof_fold=oof_fold, oof_score=oof,
                         test_score=test)
     result = {
         "model": key, "label": spec.label, "kind": spec.kind, "dataset": ds.name,

@@ -1,0 +1,6 @@
+group,n,median score,median amt,share amt > 500,median amt_sum_24h,median amt / card mean,share night (22-04h),median n_txn_24h,share: no earlier fraud on card,share first txn of card,top categories
+TP,2098,1,404.0,0.489,1834.5,5.53,0.848,4.0,0.094,0.008,"shopping_net 24%, grocery_pos 23%, misc_net 12%"
+FN,47,0.000682,47.6,0.213,170.0,0.78,0.426,2.0,0.34,0.0,"travel 19%, personal_care 19%, kids_pets 13%"
+"FN, 10 largest amount",10,0.00088,703.3,1.0,151.5,11.51,0.7,2.0,0.5,0.0,"misc_net 50%, shopping_net 20%, shopping_pos 20%"
+FP,1651,0.00995,25.7,0.254,515.0,0.42,0.626,3.0,0.137,0.0,"misc_pos 13%, personal_care 12%, kids_pets 10%"
+TN (random 20k),20000,7.38e-07,47.2,0.008,206.0,0.67,0.233,4.0,0.122,0.0,"gas_transport 10%, grocery_pos 10%, home 9%"
