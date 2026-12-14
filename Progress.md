@@ -192,7 +192,7 @@ Code: `src/final_model.py` (8a), `src/ablation.py` (8b); skill `run-experiments 
 Cost sensitivity, C_a ∈ {1, 5, 20, 50} (thresholds re-fixed on OOF for each C_a; XGBoost, RF, MLP, LR from saved scores; `results/final_model/<ds>/cost_sensitivity.csv`):
 - Sparkov: **stable**. For every C_a, cost_global beats the max-F1 rule in savings for 4/4 models (XGBoost .991/.975/.938/.869 vs .955/.948/.920/.864), and stays within .000–.004 of the test oracle. The amount-aware rule is ≥ cost_global for 3/4 models at C_a 1–20 and 4/4 at 50. Model ranking: RF ≈ XGBoost > MLP > LR at every C_a. As C_a rises the optimal alert count falls (XGBoost 5,882 → 2,253 alerts) and the cost rule converges to the max-F1 rule (C_a = 50: F1 .911 vs .922).
 - ULB: **not stable**.
-  - cost_global ≥ max-F1 for 3/4 models at C_a 1 and 5, but only 1/4 at C_a 20 and 50. XGBoost at C_a 50: .294 vs max-F1 .413; the best single score threshold on test is .422.
+  - cost_global ≥ max-F1 for 3/4 models at C_a 1 and 5 (at C_a 5, XGBoost is a tie: both rules give the same 77 alerts), but only 1/4 at C_a 20 and 50. XGBoost at C_a 50: .294 vs max-F1 .413; the best single score threshold on test is .422.
   - The amount-aware rule is the most robust there: ≥ cost_global for 4/4 at C_a 50; XGBoost .610.
   - `oracle` bounds score-threshold rules only, so the amount-aware rule can exceed it.
   - Likely cause (hypothesis): only 273 OOF frauds, so the OOF cost curve is noisy.
@@ -203,19 +203,19 @@ Feature importance (Sparkov, final XGBoost):
 - Top by mean |SHAP| on random test rows: log_amt 2.15, amt_sum_24h 1.26, hour 1.14, category 1.01, amt_to_card_mean .69, log_secs_since_prev .47, n_txn_24h .46.
 - Permutation (drop in test PR-AUC from .968 when the group is shuffled): log_amt .907, category .540, amt_sum_24h .220, hour .194, age .046, n_txn_24h .033; every other group < .03.
 - The 8 history features hold 40% of mean |SHAP| (36% on frauds, 39% of gain). `is_first_txn` is unused (≈ 0).
-- Beeswarm: high amount, high past-24h spend, night hours (hour_cos high) and amount ≫ the card's past mean push toward fraud. Many transactions in the past 24h / 7 days push toward legit: many small purchases are normal, while fraud shows few but large amounts.
+- Beeswarm: high amount, high past-24h spend, night hours (in the plot the `hour` group is coloured by raw hour, so night shows as both high, 22–23, and low, 0–3, values) and amount ≫ the card's past mean push toward fraud. Many transactions in the past 24h / 7 days push toward legit: many small purchases are normal, while fraud shows few but large amounts.
 - ULB: V14 dominates for frauds (mean |SHAP| on frauds 5.96, permutation drop .470, 77% of gain). By permutation drop, the next are V7 .245, V4 .055, V12 .024. On random rows (mostly legit), V4 has the largest mean |SHAP| (1.39 vs V14 .77). The PCA features are not interpretable, so the report discusses ULB importance only briefly.
 
 Case studies (`case_studies.csv`, `large_fn.csv`, `cell_profile.csv`, `fn_vs_tp_shap.csv`), Sparkov:
 - TP: the typical fraud is a large amount (median 404, 5.5× the card's past mean) at night (85% between 22h and 04h), in shopping_net / grocery_pos / misc_net, after heavy spending in the past 24 h (median past-24h spend 1,834).
-- FP (1,651): mostly small night-time transactions after above-normal spending (median amount 25.7; 63% at night; median past-24h spend 515 vs 206 for a random 20k TN sample and 1,834 for TP; `cell_profile.csv`), i.e. legit purchases that partly look like the burst pattern. At C_a = 5 each costs only 5; the cost rule accepts them on purpose.
-- FN (47): mostly small (median 47.6, 0.78× card mean), in daytime (only 43% at night) and in low-fraud categories (travel, personal_care, kids_pets). 34% are the card's first fraud vs 9% of TP: no burst yet, so the velocity features give no signal.
+- FP (1,651): mostly small night-time transactions after above-normal spending (median amount 25.7; 63% at night; median past-24h spend 515 vs 206 for a random 20k TN sample and 1,834 for TP; `cell_profile.csv`), i.e. legit purchases that partly look like the burst pattern. Not all are small: 25% of FP amounts are > 500. At C_a = 5 each costs only 5; the cost rule accepts them on purpose.
+- FN (47): mostly small (median 47.6, 0.78× card mean; but 21% are > 500), in daytime (only 43% at night) and in low-fraud categories (travel, personal_care, kids_pets). 34% are the card's first fraud vs 9% of TP: no burst yet, so the velocity features give no signal.
 - **The 10 largest-amount FN** (586–1,054, about 9–16× the card's past mean, range 8.9–16.4; scores .0002–.0022 vs threshold .0031):
   - `amt_sum_24h` is among the top-3 pushes toward legit for 8/10.
   - Category is among the top-3 pushes toward legit for 7/10 (misc_net 5/10).
   - Two different patterns:
     1. **The 5 largest** (776–1,054) are single large purchases on a quiet card: past-24h spend 0–133, and `amt_sum_24h` is their strongest push toward legit (SHAP −2.8 to −3.4). 4 of the 5 are the card's first fraud, and 3 are in daytime (07–12h). This is unlike the typical night-time burst.
-    2. **The other 5** (586–630) are at night, mostly after heavy spending (past-24h spend 170–1,809; 4 of them on cards with earlier frauds). For all 5, category (misc_net / misc_pos / shopping_pos) is among the top-3 pushes toward legit; for 2 of them, so is a busy card (n_txn_24h).
+    2. **The other 5** (586–630) are at night, mostly after heavy spending (past-24h spend 170–1,809; 4 of them on cards with earlier frauds). For all 5, category (misc_net / misc_pos / shopping_pos) is among the top-3 pushes toward legit; for 2 of them, n_txn_24h (7 and 2 transactions in the past 24 h) is too.
   - The amount-aware rule would catch 4/10.
 - ULB: amount does not explain the misses (median amount FN 7.59 vs TP 2.95; share > 500: .069 vs .088). The FN lack the PCA fraud signal: FN − TP mean SHAP is V14 −6.27, V7 −2.57, V12 −1.25 (mean SHAP of V14: FN 1.44, TP 7.71). The largest FN (1,097) has V14 = +.99 (normal), so the PCA features carry no fraud signal for it.
 
@@ -228,9 +228,9 @@ Case studies (`case_studies.csv`, `large_fn.csv`, `cell_profile.csv`, `fn_vs_tp_
 | MLP | .965 → .899 | .964 → .889 (−.076) | .918 / .842 | 5/5 |
 | LR | .593 → .427 | .529 → .376 (−.153) | .609 / .455 | 5/5 |
 
-- The history features are worth 7–9 PR-AUC points for the strong models (−.058 to −.071 CV, consistent in 5/5 folds) and 15 points for LR. This confirms the SHAP reading (≈ 40% of attribution) causally.
-- Without them, Sparkov is still easy: .87–.89 test PR-AUC from amount, hour, category and demographics alone, above every ULB model (best .78). So both explanations hold: the simulated fraud pattern is simple, and the history features add a large, consistent gain on top.
-- Without history, the three strong models end up equal (.874–.889), so the XGBoost lead in step 6 comes partly from exploiting the history features best.
+- The history features are worth 7–9 PR-AUC points for the strong models (−.058 to −.071 CV, consistent in 5/5 folds) and 15 points for LR. This is consistent with the SHAP reading (≈ 40% of attribution); the ablation measures the marginal value after re-training, so the two numbers are not directly comparable.
+- Without them, Sparkov is still easy: .87–.89 test PR-AUC from amount, hour, category and demographics alone, above every ULB model (best test PR-AUC .80: MLP .798, RF .794). So both explanations hold: the simulated fraud pattern is simple, and the history features add a large, consistent gain on top.
+- Without history, the three strong models are equal in CV (.893–.899; test .874–.889, with MLP .015 above the other two), so the XGBoost lead in step 6 comes partly from exploiting the history features best.
 - Run note: the ablation RF/MLP ran at the same time as the Sparkov final_model job. That affects speed only; the fits are seeded and deterministic, and nothing ran out of memory.
 
 ## Report notes (user requests, 2026-12-14)
