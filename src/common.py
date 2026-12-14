@@ -108,6 +108,7 @@ def stratified_cap(y: np.ndarray, cap: int | None, seed: int) -> np.ndarray:
 
 
 def best_f1_threshold(y: np.ndarray, score: np.ndarray) -> float:
+    """Threshold (predict fraud if score >= thr) with the highest F1; on an exact F1 tie the LOWER threshold wins."""
     p, r, thr = precision_recall_curve(y, score)
     f1 = np.divide(2 * p * r, p + r, out=np.zeros_like(p), where=(p + r) > 0)
     return float(thr[np.argmax(f1[:-1])])
