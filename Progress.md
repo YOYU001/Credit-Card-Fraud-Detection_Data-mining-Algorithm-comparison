@@ -15,7 +15,7 @@ Due: **2026-12-19 23:59** (Brightspace). Rules and plan: see `AGENTS.md`.
 | 6 | Baselines: 11 algorithms with TimeSeriesSplit CV + test: `src/baselines.py`, skill `run-experiments` (was `run-baselines`) → `results/baselines/` | ✅ Done (2026-12-14) |
 | 7 | Advanced: imbalance methods, threshold/cost, shuffled-vs-time CV experiment, learning curves: `src/imbalance.py`, `src/thresholds.py`, `src/cv_shuffle.py`, `src/learning_curves.py` | ✅ Done (2026-12-14) |
 | 8 | Final model + cost sensitivity, SHAP / permutation importance, case studies (TP/TN/FP/FN, largest FN), history-feature ablation: `src/final_model.py`, `src/ablation.py` | ✅ Done (2026-12-14) |
-| 9 | Stacking (last experiment) | ⏳ Todo |
+| 9 | Stacking (last experiment) | ✅ Done (2026-12-15) |
 | 10 | (Optional) PaySim as 3rd dataset | ⏳ Todo |
 | 11 | Write report (2–4 pages) + AI usage statement | ⏳ Todo |
 
@@ -42,6 +42,8 @@ Due: **2026-12-19 23:59** (Brightspace). Rules and plan: see `AGENTS.md`.
 - 2026-12-14: Training-row caps (random, class ratio kept; validation/test always fully scored): SVM 50k (both datasets), KNN 200k (Sparkov), AdaBoost 300k (Sparkov; depth-3 AdaBoost took 18 min per config on ULB), Autoencoder 300k (Sparkov). MLP = at most 30 epochs, stops earlier when the training loss stops improving (sklearn `tol`, 10 epochs); no validation-based early stopping.
 - 2026-12-14: Sparkov `category` one-hot is done before CV with the fixed 14-level category list (stateless); scalers stay in the pipelines.
 - 2026-12-14: **Final model** (fixed before any case study, user request): XGBoost (step-6 best params, max_depth 8), natural class ratio, decision = cost-minimising global threshold at C_a = 5 chosen on OOF scores (`cost_global`). Kept the simple score threshold as the main rule; the amount-aware rule (score × amount) is reported next to it in the sensitivity analysis. Reasons are a priori or validation-based: best or near-best CV PR-AUC; no large CV gain from rebalancing (7a); the cost rule targets the business objective, with C_a = 5 assumed in advance. The 7b rule comparison was scored on test, so the report must call it a post-hoc confirmation, not the basis of the choice. The threshold value comes from OOF only.
+- 2026-12-14 (user): ULB keeps the cost_global rule; the amount-aware rule is only a post-hoc observation / future direction in the report.
+- 2026-12-15: Stacking (step 9) set-up per user request: diverse bases (XGBoost + MLP + Autoencoder), meta-learner trained on OOF scores only, compared with the best single model. Result: small consistent gain on Sparkov, none reliable on ULB; the final model stays XGBoost.
 
 ## Baseline results (step 6, test PR-AUC; CV mean ± std in brackets)
 
@@ -233,12 +235,37 @@ Case studies (`case_studies.csv`, `large_fn.csv`, `cell_profile.csv`, `fn_vs_tp_
 - Without history, the three strong models are equal in CV (.893–.899; test .874–.889, with MLP .015 above the other two), so the XGBoost lead in step 6 comes partly from exploiting the history features best.
 - Run note: the ablation RF/MLP ran at the same time as the Sparkov final_model job. That affects speed only; the fits are seeded and deterministic, and nothing ran out of memory.
 
+## Step 9 results: stacking (`src/stacking.py`, `results/stacking/`)
+
+Protocol (fixed before looking at test): level-1 = the step-6 OOF scores (no base model re-trained); transform = logit for probabilities, log for the AE reconstruction error; meta-learner = StandardScaler + LR (natural ratio), C ∈ {0.01, 0.1, 1, 10} chosen by a time-ordered CV on the OOF rows (train folds 1..k, validate fold k+1, folds 2..5); threshold = cost_global at C_a = 5 on the pooled meta-OOF scores; refit on all OOF rows → test scores of the refit base models. Main stack (user request, diverse families) = XGBoost + MLP + Autoencoder; also xgb+mlp, all 11, and a no-fit mean of z-scores. Reference = XGBoost (best single model by CV on both datasets). Test difference: paired bootstrap 95% CI, 500 resamples; on Sparkov a **cluster bootstrap over cards** (a card's frauds come in bursts, rows are not independent), on ULB a row bootstrap (no card id).
+
+| | Sparkov meta-CV | Sparkov test | ULB meta-CV | ULB test |
+|---|---|---|---|---|
+| XGBoost (reference) | .974 | .968 | .790 | .778 |
+| MLP | .971 | .965 | .759 | .798 |
+| **xgb+mlp+ae (main)** | **.981** (4/4 folds > XGB) | **.976** (+.008, CI [.005, .010]) | .795 (2/4 folds) | .797 (+.019, CI [.008, .033]) |
+| xgb+mlp | .981 (4/4) | .976 | .792 (3/4) | .788 |
+| all 11 | .981 (4/4) | .976 | .797 (3/4) | .800 |
+| mean z, no fit | .955 (0/4) | .943 | .796 (2/4) | .803 |
+
+At the cost threshold (C_a = 5), test:
+- Sparkov: main stack 3,265 alerts, TP 2105 / FP 1160 / FN 40, F1 .778, MCC .795, savings .981 vs XGBoost 2097 / 1600 / 48, F1 .718, savings .975: about **440 fewer false alarms (−28%) with 8 more frauds caught**.
+- ULB: main stack 69 / 6 / 28, F1 .802, savings .730 vs XGBoost 68 / 9 / 29, .782, .712.
+- Note: the XGBoost row here uses a threshold fitted on OOF folds 2..5 (same rows as the stacks), so it has 3,697 alerts instead of the 3,749 of the step-8 final model (threshold on folds 1..5); test PR-AUC is identical.
+
+Findings:
+- **Sparkov: stacking helps, a little but consistently**: better in all 4 meta-CV folds and on test (card-level CI excludes 0). The gain comes from combining XGBoost and MLP (meta coefficients ≈ 1.3 and 1.4 on standardised logits); the **autoencoder gets weight ≈ 0** and xgb+mlp is as good as the main stack. Adding all 11 models does not help further. A plain average of z-scores is worse than XGBoost alone (the weak AE gets equal weight), so the meta-learner's weighting matters.
+- **ULB: not shown to be better.** In meta-CV the main stack beats XGBoost in only 2/4 folds (+.005 mean); the test gain (+.019) puts it at the level of the MLP alone (.798), and the bootstrap CI only covers test-sample noise (97 test frauds), not the instability across time folds. Here the AE gets a real weight (+.44), unlike Sparkov.
+- Answer to the step-9 question: on Sparkov, yes, but small (+.008 PR-AUC; −28% false alarms at the same recall), at the cost of running and monitoring two models; on ULB, no reliable gain. The final model stays **XGBoost** (fixed in step 8); the stack is reported as an optional upgrade for Sparkov-like data. Caveats: (1) the meta-learner is trained on OOF scores from base models fit on fewer rows than the refit models that produce the test scores; likewise the threshold comes from meta-OOF scores pooled from 4 meta-models (folds 1, 1-2, 1-3, 1-4) and is applied to the meta-model refit on folds 1-5. (2) meta-CV PR-AUC is a model-selection score, not an unbiased estimate: C was chosen on the same folds, and so were the base models' hyper-parameters in step 6. (3) Single-model rows use the raw scores (the logit clipping only feeds the meta-learner), so they match step 6. (4) Order of work: the stack list, C grid, main stack and threshold rule were in the code before any test number was seen; after the first ULB run only the summary formatting changed, and after code review the bootstrap became a card-level cluster bootstrap (Sparkov) and single-model rows switched to raw scores; nothing was re-chosen.
+
 ## Report notes (user requests, 2026-12-14)
 
 - SVM on ULB: report the test PR-AUC as the mean over 10 training subsamples, 0.757 ± 0.008, and state that 0.781 is a single run (refit seed 142). Source: `results/baselines/diagnostics_step6.json`.
 - Recommendation (user request): thresholds are not stable over time (8a drift table; 7b alert-budget drift), so in production **re-calibrate the threshold periodically** on recent labelled data (e.g. monthly, or when the alert rate drifts from its target), and re-check the C_a assumption with the review team.
+- ULB threshold rule (user decision, 2026-12-14): the final model on ULB **keeps cost_global** (C_a = 5, chosen on OOF). Do NOT switch to the amount-aware rule because it looked more robust on test in the 8a sensitivity table; in the report that is a **post-hoc observation and a future direction** (e.g. validate an amount-aware rule on a longer, out-of-time period before adopting it).
+- Limitations / future work (user request): on Sparkov, 34% of the final model's FN are the card's **first** fraud (vs 9% of TP). The per-card history features only start to fire once a fraud burst is under way, so first-fraud detection is a limitation; future direction: features that do not need earlier fraud on the card (e.g. merchant- or device-level signals, population-level drift of the card's behaviour), or a separate model for the first transaction of an unusual pattern.
 - Put the LR splines / interaction table (fold 5: plain 0.618 → splines 0.846 → + category × numeric 0.945, XGBoost 0.980) in the Discussion, as evidence that LR's low Sparkov score is underfitting of a non-linear fraud pattern.
 
 ## Next step
 
-Step 9: stacking (last experiment). Plan: level-1 = OOF scores of the step-6 models (already saved in `data/predictions/<ds>/*.npz`; same TimeSeriesSplit folds), meta-learner = logistic regression trained on the OOF scores with its own time-ordered CV on the OOF rows (e.g. train on OOF folds 1..k, validate on fold k+1), then apply to the test scores of the refit base models. Question: does it beat the final XGBoost (test PR-AUC .968 Sparkov / .778 ULB)? "No, not worth the complexity" is acceptable. Then step 11 (report); step 10 (PaySim) only if time allows.
+Step 11: the report (2–4 pages + AI usage statement), using `Progress.md` sections "Step 6"–"Step 9 results" and "Report notes". Step 10 (PaySim) only if time allows (deadline 2026-12-19 23:59).

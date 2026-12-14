@@ -1,13 +1,13 @@
 ---
 name: run-experiments
-description: 執行第 6～8 步的任一個實驗並產生結果表與圖：baselines（11 個演算法）、imbalance（class weight / undersampling / SMOTE / ADASYN）、thresholds（門檻規則與成本）、cv_shuffle（打亂 CV 對照依時間 CV）、learning_curves、final_model（最終模型的成本敏感度、SHAP、case study）、ablation（Sparkov 拿掉歷史特徵）。新增或修改模型、參數網格、前處理資料或實驗程式之後使用，或只想重畫表和圖時使用。
+description: 執行第 6～9 步的任一個實驗並產生結果表與圖：baselines（11 個演算法）、imbalance（class weight / undersampling / SMOTE / ADASYN）、thresholds（門檻規則與成本）、cv_shuffle（打亂 CV 對照依時間 CV）、learning_curves、final_model（最終模型的成本敏感度、SHAP、case study）、ablation（Sparkov 拿掉歷史特徵）、stacking（用 OOF 分數訓練 meta model，和 XGBoost 比較）。新增或修改模型、參數網格、前處理資料或實驗程式之後使用，或只想重畫表和圖時使用。
 ---
 
 # run-experiments
 
 ## 用途
 
-一個指令跑完第 6～8 步的其中一個實驗，並把 log 寫進 `logs/`。所有實驗都遵守 `AGENTS.md` §4 的評估規則：
+一個指令跑完第 6～9 步的其中一個實驗，並把 log 寫進 `logs/`。所有實驗都遵守 `AGENTS.md` §4 的評估規則：
 
 - 只在 train 期間做 `TimeSeriesSplit` 交叉驗證。
 - 門檻只用 out-of-fold 分數決定。
@@ -22,6 +22,7 @@ description: 執行第 6～8 步的任一個實驗並產生結果表與圖：bas
 | `learning_curves` | 7d | 驗證期間固定，訓練資料從 5% 加到 100%，比較隨機抽樣和最近的資料 | `src/learning_curves.py` |
 | `final_model` | 8a | 最終模型（XGBoost、自然比例、C_a = 5 的成本門檻）：重建並核對第 6 步分數、審查成本 1/5/20/50 的敏感度、最佳門檻隨時間的漂移、SHAP 與 permutation importance、TP/FP/FN/TN case study、金額最大的 FN | `src/final_model.py` |
 | `ablation` | 8b | 只做 Sparkov。拿掉 8 個每張卡的歷史特徵，用跟第 6 步完全相同的流程重跑 XGBoost / RF / MLP / LR，看 PR-AUC 掉多少 | `src/ablation.py` |
+| `stacking` | 9 | 不重新訓練任何 base model。用第 6 步存下的 OOF 分數（XGBoost + MLP + Autoencoder 為主，另有 xgb+mlp、全部 11 個、無訓練的平均 z 分數）訓練 LR meta model；C 用 OOF 列上依時間的 CV 選（用 1..k 折訓練、驗證 k+1 折）；門檻 = C_a = 5 的成本門檻；最後和 XGBoost 比 test PR-AUC，附 paired bootstrap 信賴區間 | `src/stacking.py` |
 
 這些實驗共用 `src/runner.py` 的 `fit_and_score` / `cross_validate`，評分方式因此完全一致。
 
@@ -33,7 +34,7 @@ description: 執行第 6～8 步的任一個實驗並產生結果表與圖：bas
 - 有先後順序：
   - `thresholds` 讀的是 baselines 存下的分數（`data/predictions/`），要在 `baselines` 之後跑；
   - `imbalance`、`cv_shuffle`、`learning_curves` 都會讀 baselines 選出的最佳參數；
-  - `final_model` 讀 baselines 的最佳參數和分數；`ablation` 的報表拿 baselines 結果當對照。
+  - `final_model` 讀 baselines 的最佳參數和分數；`ablation` 的報表拿 baselines 結果當對照；`stacking` 讀 baselines 存下的 11 個模型分數（`data/predictions/`）。
 
 ## 怎麼執行
 
@@ -49,16 +50,17 @@ $py = "C:\Users\User\anaconda3\envs\data_mining_final_project\python.exe"
 & $py .claude/skills/run-experiments/scripts/run_experiment.py --experiment learning_curves --dataset all --report-only
 & $py .claude/skills/run-experiments/scripts/run_experiment.py --experiment final_model --dataset all
 & $py .claude/skills/run-experiments/scripts/run_experiment.py --experiment ablation
+& $py .claude/skills/run-experiments/scripts/run_experiment.py --experiment stacking --dataset all
 ```
 
 參數：
-- `--experiment`：`baselines|imbalance|thresholds|cv_shuffle|learning_curves|final_model|ablation`，必填。
+- `--experiment`：`baselines|imbalance|thresholds|cv_shuffle|learning_curves|final_model|ablation|stacking`，必填。
 - `--dataset ulb|sparkov|all`：預設 `all`。`cv_shuffle` 和 `ablation` 只支援 Sparkov。
 - `--models`：逗號分隔的模型代號。baselines 可用 `lr,nb,knn,dt,svm,rf,ada,xgb,mlp,iforest,ae`；其他實驗是 `lr,rf,xgb,mlp`。預設為該實驗的全部模型。
 - `--force`：已有結果的也重跑（預設會跳過）。
 - `--report-only`：不訓練，只重建表和圖。
 
-`thresholds` 不需要訓練，幾秒內跑完，每次都會重算。`final_model` 每次也都全部重算（只 refit 一個 XGBoost：ULB 約 1 分鐘、Sparkov 約 4 分鐘），沒有 `--report-only`。
+`thresholds` 不需要訓練，幾秒內跑完，每次都會重算。`final_model` 每次也都全部重算（只 refit 一個 XGBoost：ULB 約 1 分鐘、Sparkov 約 4 分鐘），沒有 `--report-only`。`stacking` 也每次重算（ULB 約 2 分鐘、Sparkov 大部分時間花在 bootstrap），只有用 `--dataset all` 且兩個資料集都成功時，才會自動畫兩個資料集合併的圖 `results/stacking/stacking.png`；只跑一個資料集時不畫，避免混用新舊結果（要單獨重畫：`& $py src/stacking.py --figure`）。
 
 ## 輸入與輸出
 
@@ -76,6 +78,7 @@ $py = "C:\Users\User\anaconda3\envs\data_mining_final_project\python.exe"
   - `cv_shuffle`：`results/cv_shuffle/sparkov/cv_shuffle.png`。
   - `learning_curves`：`learning_curves.csv`、`learning_curves.png`。
   - `final_model`：`final_model.json`、`cost_sensitivity.csv`/`.png`、`cost_threshold_drift.csv`、`importance.csv`/`.png`、`shap_beeswarm.png`、`case_studies.csv`、`large_fn.csv`、`cell_profile.csv`、`fn_vs_tp_shap.csv`（沒有 `models/`）。
+  - `stacking`：`results.csv`（每個單一模型與 stack 的 meta-CV / test PR-AUC、成本門檻結果、和 XGBoost 的差距與 bootstrap 信賴區間）、`stacking.json`（meta model 的 C 與係數），以及 `results/stacking/stacking.png`。
   - `ablation`：`results/ablation/sparkov/no_history/models/*.json`、`ablation.png`，以及逐筆分數 `data/predictions/sparkov/ablation_no_history/`。
 - log：`logs/<experiment>_{ds}.log`（不進 git）。
 

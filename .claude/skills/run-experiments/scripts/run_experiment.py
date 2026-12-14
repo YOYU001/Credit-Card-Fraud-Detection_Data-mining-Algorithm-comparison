@@ -1,4 +1,4 @@
-"""Run one experiment of steps 6-8 for one or both datasets, with logging, then build its report.
+"""Run one experiment of steps 6-9 for one or both datasets, with logging, then build its report.
 
 Calls the experiment's script in src/ with the project's conda interpreter (not `conda run`,
 which buffers output), appends to logs/<experiment>_<ds>.log, and finally builds the report.
@@ -11,6 +11,7 @@ Experiments:
     learning_curves  step 7d: learning curves on a fixed validation period (src/learning_curves.py)
     final_model      step 8a: final XGBoost + cost threshold, cost sensitivity, SHAP, case studies (src/final_model.py)
     ablation         step 8b: Sparkov without the per-card history features (src/ablation.py)
+    stacking         step 9: LR meta-learner on the saved OOF scores vs XGBoost (src/stacking.py)
 
 Usage:
     python .claude/skills/run-experiments/scripts/run_experiment.py --experiment baselines --dataset ulb [--models lr,xgb] [--force]
@@ -36,6 +37,11 @@ EXPERIMENTS = {
     "learning_curves": ("learning_curves.py", ["ulb", "sparkov"], True, True),
     "final_model": ("final_model.py", ["ulb", "sparkov"], True, False),
     "ablation": ("ablation.py", ["sparkov"], False, True),
+    "stacking": ("stacking.py", ["ulb", "sparkov"], True, False),
+}
+# extra command run once after all datasets succeeded (cross-dataset figure)
+POST = {
+    "stacking": ["--figure"],
 }
 
 
@@ -89,6 +95,11 @@ def main() -> int:
                 continue
         rc = run(base + ["--report"], log)
         print(f"{ds}: report exit code {rc} -> results/{args.experiment}/{ds}/summary.md")
+        status |= rc
+    post = POST.get(args.experiment)
+    if post and status == 0 and args.dataset == "all":  # never mix a fresh run with stale results
+        rc = run([args.python, str(script)] + post, ROOT / "logs" / f"{args.experiment}_figure.log")
+        print(f"cross-dataset figure: exit code {rc}")
         status |= rc
     return 1 if status else 0
 
