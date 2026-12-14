@@ -301,7 +301,8 @@ def write_markdown(ulb: dict | None, spk: dict | None) -> None:
                f"- Time split (first 80% of time range = train): train {s['train']['rows']:,} rows, "
                f"{s['train']['fraud']} fraud ({s['train']['fraud_ratio_pct']}%); test {s['test']['rows']:,} rows, "
                f"{s['test']['fraud']} fraud ({s['test']['fraud_ratio_pct']}%)",
-               f"- Amount, legit: median {s['amount_by_class'][0]['50%']}, mean {s['amount_by_class'][0]['mean']}; "
+               f"- Amount (full data, descriptive only), legit: median {s['amount_by_class'][0]['50%']}, "
+               f"mean {s['amount_by_class'][0]['mean']}; "
                f"fraud: median {s['amount_by_class'][1]['50%']}, mean {s['amount_by_class'][1]['mean']}",
                f"- Top correlated features with Class (train part only): {s['top_corr_features']}", "",
                "## TimeSeriesSplit folds on the train part", "", fold_md(ulb["folds"]), "", FOLD_NOTE, ""]
@@ -321,7 +322,8 @@ def write_markdown(ulb: dict | None, spk: dict | None) -> None:
                f"- Fraud: {s['all']['fraud']:,} / {s['all']['rows']:,} = {s['all']['fraud_ratio_pct']}%; "
                f"train {s['train']['fraud_ratio_pct']}%, test {s['test']['fraud_ratio_pct']}%",
                f"- Test-period cards also seen in train: {s['test_cards_seen_in_train_pct']}%",
-               f"- Amount, legit: median {s['amount_by_class'][0]['50%']}, mean {s['amount_by_class'][0]['mean']}; "
+               f"- Amount (full data, descriptive only), legit: median {s['amount_by_class'][0]['50%']}, "
+               f"mean {s['amount_by_class'][0]['mean']}; "
                f"fraud: median {s['amount_by_class'][1]['50%']}, mean {s['amount_by_class'][1]['mean']}", "",
                "> The breakdowns below use the full data (train + test periods) and are **descriptive only**. "
                "Feature design must not be tuned on them; use train-period statistics for any modelling choice.", "",
