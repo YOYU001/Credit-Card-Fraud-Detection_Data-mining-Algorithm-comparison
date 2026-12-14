@@ -1,0 +1,214 @@
+{
+  "rows": 1852394,
+  "train": {
+    "rows": 1296675,
+    "fraud": 7506,
+    "time_range": [
+      "2019-01-01 00:00:18",
+      "2020-06-21 12:13:37"
+    ]
+  },
+  "test": {
+    "rows": 555719,
+    "fraud": 2145,
+    "time_range": [
+      "2020-06-21 12:14:25",
+      "2020-12-31 23:59:34"
+    ]
+  },
+  "numeric_features": [
+    "log_amt",
+    "hour",
+    "hour_sin",
+    "hour_cos",
+    "day_of_week",
+    "age",
+    "gender_male",
+    "log_city_pop",
+    "distance_km",
+    "is_first_txn",
+    "log_secs_since_prev",
+    "n_txn_1h",
+    "n_txn_24h",
+    "n_txn_7d",
+    "amt_sum_24h",
+    "card_mean_amt_past",
+    "amt_to_card_mean"
+  ],
+  "categorical_features": [
+    "category"
+  ],
+  "dropped_columns": [
+    "first",
+    "last",
+    "street",
+    "city",
+    "state",
+    "zip",
+    "job",
+    "trans_num",
+    "merchant",
+    "unix_time",
+    "lat",
+    "long",
+    "merch_lat",
+    "merch_long",
+    "dob",
+    "cc_num (kept only as id)"
+  ],
+  "feature_stats_train": [
+    {
+      "feature": "log_amt",
+      "mean": 3.533,
+      "50%": 3.882,
+      "min": 0.693,
+      "max": 10.273,
+      "median_legit": 3.877,
+      "median_fraud": 5.985
+    },
+    {
+      "feature": "hour",
+      "mean": 13.296,
+      "50%": 14.133,
+      "min": 0.0,
+      "max": 23.983,
+      "median_legit": 14.117,
+      "median_fraud": 22.033
+    },
+    {
+      "feature": "hour_sin",
+      "mean": -0.137,
+      "50%": -0.271,
+      "min": -1.0,
+      "max": 1.0,
+      "median_legit": -0.276,
+      "median_fraud": -0.113
+    },
+    {
+      "feature": "hour_cos",
+      "mean": 0.004,
+      "50%": 0.004,
+      "min": -1.0,
+      "max": 1.0,
+      "median_legit": -0.0,
+      "median_fraud": 0.927
+    },
+    {
+      "feature": "day_of_week",
+      "mean": 3.071,
+      "50%": 3.0,
+      "min": 0.0,
+      "max": 6.0,
+      "median_legit": 3.0,
+      "median_fraud": 3.0
+    },
+    {
+      "feature": "age",
+      "mean": 45.996,
+      "50%": 43.97,
+      "min": 13.922,
+      "max": 95.639,
+      "median_legit": 43.956,
+      "median_fraud": 47.803
+    },
+    {
+      "feature": "gender_male",
+      "mean": 0.453,
+      "50%": 0.0,
+      "min": 0.0,
+      "max": 1.0,
+      "median_legit": 0.0,
+      "median_fraud": 1.0
+    },
+    {
+      "feature": "log_city_pop",
+      "mean": 8.362,
+      "50%": 7.807,
+      "min": 3.178,
+      "max": 14.883,
+      "median_legit": 7.807,
+      "median_fraud": 7.872
+    },
+    {
+      "feature": "distance_km",
+      "mean": 76.115,
+      "50%": 78.232,
+      "min": 0.022,
+      "max": 152.117,
+      "median_legit": 78.233,
+      "median_fraud": 77.932
+    },
+    {
+      "feature": "is_first_txn",
+      "mean": 0.001,
+      "50%": 0.0,
+      "min": 0.0,
+      "max": 1.0,
+      "median_legit": 0.0,
+      "median_fraud": 0.0
+    },
+    {
+      "feature": "log_secs_since_prev",
+      "mean": 9.559,
+      "50%": 9.716,
+      "min": 0.693,
+      "max": 14.768,
+      "median_legit": 9.72,
+      "median_fraud": 8.528
+    },
+    {
+      "feature": "n_txn_1h",
+      "mean": 0.19,
+      "50%": 0.0,
+      "min": 0.0,
+      "max": 6.0,
+      "median_legit": 0.0,
+      "median_fraud": 0.0
+    },
+    {
+      "feature": "n_txn_24h",
+      "mean": 3.884,
+      "50%": 3.0,
+      "min": 0.0,
+      "max": 35.0,
+      "median_legit": 3.0,
+      "median_fraud": 4.0
+    },
+    {
+      "feature": "n_txn_7d",
+      "mean": 25.099,
+      "50%": 23.0,
+      "min": 0.0,
+      "max": 105.0,
+      "median_legit": 23.0,
+      "median_fraud": 17.0
+    },
+    {
+      "feature": "amt_sum_24h",
+      "mean": 275.233,
+      "50%": 172.25,
+      "min": 0.0,
+      "max": 29773.37,
+      "median_legit": 171.14,
+      "median_fraud": 1674.155
+    },
+    {
+      "feature": "card_mean_amt_past",
+      "mean": 70.407,
+      "50%": 65.043,
+      "min": 1.03,
+      "max": 1433.54,
+      "median_legit": 65.021,
+      "median_fraud": 70.562
+    },
+    {
+      "feature": "amt_to_card_mean",
+      "mean": 1.021,
+      "50%": 0.668,
+      "min": 0.002,
+      "max": 676.388,
+      "median_legit": 0.665,
+      "median_fraud": 5.164
+    }
+  ]
+}

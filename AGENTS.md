@@ -56,6 +56,7 @@ Data lives in `data/` (git-ignored). Download scripts must be re-runnable.
 - **Time column = `trans_date_trans_time`, not `unix_time`.** EDA found `unix_time` is the timestamp shifted back by 2556 or 2557 days (the shift changes around the leap day), so within cards it steps backwards in time 559 times. Do not use `unix_time` for ordering or as a feature. Within a card, 44 transactions share the same second: treat same-timestamp rows as not-past for each other.
 - Concatenate train + test files, sort by `cc_num`, `trans_date_trans_time`, compute features, then split back at the original boundary. Models are trained only on the train period.
 - Cumulative/behavioural features (card's past average amount, number of transactions in past 24h, time since previous transaction, …) may only use **strictly earlier** transactions of the same card: `groupby().shift(1)`, time-based `rolling(..., closed="left")`. Handle ties (same timestamp) so they are not counted as "past".
+- Processed files (`data/processed/*.parquet`) also carry `y` (label), `t` (time) and, for Sparkov, `cc_num`. Model code must select features from the explicit lists (`ULB features` in `results/preprocess/ulb_preprocess.json`, `SPARKOV_NUMERIC` + `SPARKOV_CATEGORICAL` in `src/preprocess.py`), never "all columns except y".
 - **Never use `is_fraud` in any feature** (e.g. no "past fraud count").
 - Keep an automated check: (a) recompute features for a random sample using only earlier rows and assert equality; (b) perturb future rows and assert past features are unchanged.
 
