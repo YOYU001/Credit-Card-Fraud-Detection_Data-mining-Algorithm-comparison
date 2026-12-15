@@ -16,7 +16,7 @@ Outputs:
     data/predictions/<ds>/<model>.npz             OOF + test scores (git-ignored; case studies, stacking)
 
 Usage:
-    python src/baselines.py --dataset ulb [--models lr,nb,...] [--force]
+    python src/baselines.py --dataset ulb|sparkov|paysim [--models lr,nb,...] [--force]
     python src/baselines.py --dataset ulb --report
 """
 from __future__ import annotations
@@ -218,7 +218,7 @@ def report(ds_name: str) -> None:
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--dataset", required=True, choices=["ulb", "sparkov"])
+    ap.add_argument("--dataset", required=True, choices=["ulb", "sparkov", "paysim"])
     ap.add_argument("--models", default=",".join(MODELS), help="comma-separated keys: " + ",".join(MODELS))
     ap.add_argument("--force", action="store_true", help="re-run models whose result json already exists")
     ap.add_argument("--report", action="store_true", help="only build summary tables and figures")

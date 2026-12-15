@@ -1,0 +1,105 @@
+{
+  "shape": [
+    6362620,
+    11
+  ],
+  "columns": [
+    "step",
+    "type",
+    "amount",
+    "nameOrig",
+    "oldbalanceOrg",
+    "newbalanceOrig",
+    "nameDest",
+    "oldbalanceDest",
+    "newbalanceDest",
+    "isFraud",
+    "isFlaggedFraud"
+  ],
+  "missing_values": 0,
+  "steps": [
+    1,
+    743
+  ],
+  "all": {
+    "rows": 6362620,
+    "fraud": 8213,
+    "legit": 6354407,
+    "fraud_ratio_pct": 0.1291
+  },
+  "flagged_fraud_rows": 16,
+  "flagged_and_fraud": 16,
+  "transfer_cashout": {
+    "rows": 2770409,
+    "fraud": 8213,
+    "legit": 2762196,
+    "fraud_ratio_pct": 0.2965
+  },
+  "fraud_types_in_train_period": [
+    "CASH_OUT",
+    "TRANSFER"
+  ],
+  "split_last_train_step": 354,
+  "train": {
+    "rows": 2217905,
+    "fraud": 3955,
+    "legit": 2213950,
+    "fraud_ratio_pct": 0.1783,
+    "steps": [
+      1,
+      354
+    ]
+  },
+  "test": {
+    "rows": 552504,
+    "fraud": 4258,
+    "legit": 548246,
+    "fraud_ratio_pct": 0.7707,
+    "steps": [
+      355,
+      743
+    ]
+  },
+  "split_if_80pct_time": {
+    "last_train_step": 594,
+    "test": {
+      "rows": 51286,
+      "fraud": 1654,
+      "legit": 49632,
+      "fraud_ratio_pct": 3.2251
+    }
+  },
+  "orig_accounts_repeating": 9298,
+  "orig_accounts": 6353307,
+  "dest_accounts": 2722362,
+  "tc_dest_prefix": [
+    "C"
+  ],
+  "tc_dest_seen_in_earlier_step_pct": {
+    "legit": 84.89,
+    "fraud": 36.73
+  },
+  "amount_by_class_tc": {
+    "0": {
+      "count": 2762196.0,
+      "mean": 314115.5,
+      "std": 877144.15,
+      "min": 0.01,
+      "25%": 82908.23,
+      "50%": 171034.46,
+      "75%": 305994.18,
+      "max": 92445516.64
+    },
+    "1": {
+      "count": 8213.0,
+      "mean": 1467967.3,
+      "std": 2404252.95,
+      "min": 0.0,
+      "25%": 127091.33,
+      "50%": 441423.44,
+      "75%": 1517771.48,
+      "max": 10000000.0
+    }
+  },
+  "fraud_amount_at_cap_1e7_pct": 3.49
+}

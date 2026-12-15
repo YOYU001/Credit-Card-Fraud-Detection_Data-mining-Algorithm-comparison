@@ -1,0 +1,9 @@
+[PASS] label isolation (isFraud): builder rejects input containing isFraud
+[PASS] label isolation (isFlaggedFraud): builder rejects input containing isFlaggedFraud
+[PASS] feature list: PAYSIM_NUMERIC shares no column with demo_* / balances / ids / label
+[PASS] brute force: 900 rows (edge cases: first/second rows of a destination, same-step rows, capped gaps; up to 200 each) x 7 features, mismatches=0, max abs diff=3.38e-14
+[PASS] future perturbation (median step): changed amounts after step 239 and dropped 1,588,136 future rows; 3,186,492 earlier rows x 12 features, max abs diff=0.00e+00
+[PASS] future perturbation (train/test cut): changed amounts after step 354 and dropped 646,170 future rows; 5,069,097 earlier rows x 12 features, max abs diff=0.00e+00
+[PASS] processed files: train matches (2,217,905 rows); test matches (552,504 rows)
+
+ALL PASS

@@ -27,13 +27,14 @@ Parts
    - XGBoost built-in total gain.
 4. Case studies under the final rule: per confusion-matrix cell (TP, FP, FN, TN) the most
    confident and the median-score example; the 10 largest-amount false negatives; profile
-   of FN vs TP. Sparkov only: `card_frauds_before` = earlier frauds of the same card (uses
+   of FN vs TP. PaySim: `dest_frauds_before` = earlier-step frauds sent to the same destination (analysis
+   column only, uses labels, never a feature). Sparkov only: `card_frauds_before` = earlier frauds of the same card (uses
    labels, so it is an analysis column, never a feature).
 
 Outputs: results/final_model/<ds>/ (summary.md, final_model.json, *.csv, *.png)
 
 Usage:
-    python src/final_model.py --dataset ulb|sparkov
+    python src/final_model.py --dataset ulb|sparkov|paysim
 """
 from __future__ import annotations
 
@@ -53,7 +54,7 @@ from baselines import build_baseline  # noqa: E402
 from common import PRED, PROC, RESULTS, SEED, best_f1_threshold, load_dataset, ranking_metrics, threshold_metrics  # noqa: E402
 from models import MODELS  # noqa: E402
 from runner import log  # noqa: E402
-from thresholds import AMOUNT_COL, evaluate, min_cost_threshold  # noqa: E402
+from thresholds import AMOUNT_COL, COST_SCALE, evaluate, min_cost_threshold  # noqa: E402
 
 FINAL_KEY = "xgb"
 C_A_MAIN = 5.0
@@ -93,6 +94,15 @@ def readable(ds_name: str, df: pd.DataFrame) -> pd.DataFrame:
             "n_txn_1h": df["n_txn_1h"], "n_txn_24h": df["n_txn_24h"], "n_txn_7d": df["n_txn_7d"],
             "amt_sum_24h": df["amt_sum_24h"].round(0), "card_mean_amt_past": df["card_mean_amt_past"].round(1),
             "amt_to_card_mean": df["amt_to_card_mean"].round(2)}, index=df.index)
+    if ds_name == "paysim":
+        return pd.DataFrame({
+            "step": df["t"], "type": np.where(df["is_transfer"] == 1, "TRANSFER", "CASH_OUT"),
+            "amount": np.expm1(df["log_amount"]).round(2), "hour": df["hour"],
+            "dest_is_new": df["dest_is_new"], "dest_n_past": np.expm1(df["log_dest_n_past"]).round(0),
+            "dest_n_24h": df["dest_n_24h"], "dest_amt_sum_24h": np.expm1(df["log_dest_amt_sum_24h"]).round(0),
+            "dest_mean_amt_past": np.expm1(df["log_dest_mean_amt_past"]).round(0),
+            "amt_to_dest_mean": np.expm1(df["log_amt_to_dest_mean"]).round(2),
+            "steps_since_dest_prev": np.expm1(df["log_steps_since_dest_prev"]).round(0)}, index=df.index)
     return pd.DataFrame({"time_s": df["t"], "amount": np.expm1(df["log_amount"]).round(2),
                          "hour": df["hour"].round(1)}, index=df.index)
 
@@ -111,6 +121,9 @@ def group_values(ds_name: str, df_row: pd.Series, names: list[str]) -> list[str]
             out.append(f"{np.expm1(v):.2f}$")
         elif n == "log_secs_since_prev":
             out.append(f"{np.expm1(v) / 60:.0f}min")
+        elif n in ("log_dest_n_past", "log_dest_amt_sum_24h", "log_dest_mean_amt_past", "log_steps_since_dest_prev",
+                   "log_amt_to_dest_mean"):
+            out.append(f"{np.expm1(v):.3g}")
         elif isinstance(v, (float, np.floating)):
             out.append(f"{v:.3g}")
         else:
@@ -126,6 +139,7 @@ def md_table(d: pd.DataFrame) -> str:
 
 # --------------------------------------------------------------------------- parts
 def cost_sensitivity(ds_name, y_tr, a_tr, y_te, a_te):
+    C_A_GRID = [c * COST_SCALE[ds_name] for c in globals()["C_A_GRID"]]  # noqa: N806 (dataset-scaled)
     rows, fold_rows = [], []
     for key in SENS_KEYS:
         f = PRED / ds_name / f"{key}.npz"
@@ -252,7 +266,8 @@ def figures(ds_name, imp, bees, sens, out):
         ax.plot(s["C_a"], s["savings"], marker="o", ms=5, lw=2, color=ps.SERIES[i],
                 ls="--" if rule == "oracle" else "-", label=rule + (" (test, reference)" if rule == "oracle" else ""))
     ax.set_xscale("log")
-    ax.set_xticks(C_A_GRID, [f"{c:g}" for c in C_A_GRID])
+    grid = [c * COST_SCALE[ds_name] for c in C_A_GRID]
+    ax.set_xticks(grid, [f"{c:g}" for c in grid])
     ax.set_xlabel("Review cost per alert C_a (log scale)")
     ax.set_ylabel("Savings on test")
     ax.legend(fontsize=7)
@@ -275,6 +290,16 @@ def case_studies(ds_name, ds, test_df, score, pred, amt, t_aa, contribs, groups)
         full["card_frauds_before"] = full.groupby("cc_num")["y"].cumsum() - full["y"] - same_ts_before
         cfb = full[full["test"]].sort_values("pos")["card_frauds_before"].to_numpy()
         extra["card_frauds_before"] = cfb
+    if ds_name == "paysim":
+        # analysis column only (uses labels, never a feature): frauds sent to the same destination at a
+        # strictly earlier step, within the modelling rows (TRANSFER + CASH_OUT)
+        full = pd.concat([pd.read_parquet(PROC / "paysim_train.parquet", columns=["dest", "t", "y"]).assign(test=False),
+                          test_df[["dest", "t", "y"]].assign(test=True)], ignore_index=True)
+        full["pos"] = np.r_[np.full(len(full) - len(test_df), -1), np.arange(len(test_df))]
+        full = full.sort_values(["dest", "t"], kind="stable")
+        same_step_before = full.groupby(["dest", "t"])["y"].cumsum() - full["y"]
+        full["dest_frauds_before"] = full.groupby("dest")["y"].cumsum() - full["y"] - same_step_before
+        extra["dest_frauds_before"] = full[full["test"]].sort_values("pos")["dest_frauds_before"].to_numpy()
     base = readable(ds_name, test_df)
     base = pd.concat([base, extra], axis=1)
     base["score"] = [f"{s:.3g}" for s in score.astype(np.float64)]
@@ -328,6 +353,15 @@ def case_studies(ds_name, ds, test_df, score, pred, amt, t_aa, contribs, groups)
                       "share: no earlier fraud on card": round(float((b["card_frauds_before"] == 0).mean()), 3),
                       "share first txn of card": round(float(b["is_first_txn"].mean()), 3),
                       "top categories": ", ".join(f"{k} {v:.0%}" for k, v in top_cat.head(3).items())})
+        elif ds_name == "paysim":
+            night = (b["hour"] < 8).mean()
+            d.update({"median amount": round(float(b["amount"].median()), 0),
+                      "share amount >= 1e6": round(float((b["amount"] >= 1e6).mean()), 3),
+                      "share TRANSFER": round(float((b["type"] == "TRANSFER").mean()), 3),
+                      "share hour 0-7": round(float(night), 3),
+                      "share new destination": round(float(b["dest_is_new"].mean()), 3),
+                      "median dest_n_24h": float(b["dest_n_24h"].median()),
+                      "share: no earlier fraud to dest": round(float((b["dest_frauds_before"] == 0).mean()), 3)})
         else:
             d.update({"median amount": round(float(b["amount"].median()), 2),
                       "share amount > 500": round(float((b["amount"] > 500).mean()), 3),
@@ -352,6 +386,7 @@ def case_studies(ds_name, ds, test_df, score, pred, amt, t_aa, contribs, groups)
 
 # --------------------------------------------------------------------------- main
 def run(ds_name: str) -> None:
+    C_A_MAIN = globals()["C_A_MAIN"] * COST_SCALE[ds_name]   # noqa: N806 (dataset-scaled, see thresholds.COST_SCALE)
     out = RESULTS / "final_model" / ds_name
     out.mkdir(parents=True, exist_ok=True)
     rng = np.random.default_rng(SEED)
@@ -402,9 +437,9 @@ def run(ds_name: str) -> None:
     figures(ds_name, imp, bees, sens, out)
 
     hist_share = None
-    if ds_name == "sparkov":
-        from ablation import HISTORY
-        h = imp["group"].isin(HISTORY)
+    if ds_name in ("sparkov", "paysim"):
+        from ablation import PAYSIM_HISTORY, SPARKOV_HISTORY
+        h = imp["group"].isin(SPARKOV_HISTORY if ds_name == "sparkov" else PAYSIM_HISTORY)
         hist_share = {c: float(imp.loc[h, c].sum() / imp[c].sum())
                       for c in ["mean_abs_shap_random_test", "mean_abs_shap_frauds", "gain_share"]}
     meta = {"model": FINAL_KEY, "params": b["best_params"], "class_ratio": "natural (no resampling, no weights)",
@@ -449,7 +484,8 @@ def run(ds_name: str) -> None:
              "rules, not for the amount-aware rule). Rule choice: a-priori (cost objective, C_a = 5 assumed); "
              "the step-7b test comparison only confirms it post hoc.", ""]
     if hist_share:
-        text += [f"Share of the 8 per-card history features: " + ", ".join(f"{k} {v:.1%}" for k, v in hist_share.items()), ""]
+        what = "8 per-card" if ds_name == "sparkov" else "7 destination-account"
+        text += [f"Share of the {what} history features: " + ", ".join(f"{k} {v:.1%}" for k, v in hist_share.items()), ""]
     text += ["## Case studies (final rule)", "", md_table(cases), "",
              f"## The {N_LARGE_FN} largest-amount false negatives", "", md_table(large_fn), "",
              "## Profile of the confusion-matrix cells", "", md_table(profile), "",
@@ -460,7 +496,7 @@ def run(ds_name: str) -> None:
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--dataset", required=True, choices=["ulb", "sparkov"])
+    ap.add_argument("--dataset", required=True, choices=["ulb", "sparkov", "paysim"])
     run(ap.parse_args().dataset)
 
 

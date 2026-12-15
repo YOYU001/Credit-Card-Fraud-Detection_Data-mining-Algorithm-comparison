@@ -24,7 +24,7 @@ Rules
                        amount-aware rule is a different rule family and can beat it)
 
 Usage:
-    python src/thresholds.py --dataset ulb|sparkov
+    python src/thresholds.py --dataset ulb|sparkov|paysim
 """
 from __future__ import annotations
 
@@ -41,10 +41,16 @@ from common import PRED, PROC, RESULTS, best_f1_threshold, threshold_metrics  # 
 from models import MODELS  # noqa: E402
 from runner import log  # noqa: E402
 
-AMOUNT_COL = {"ulb": "log_amount", "sparkov": "log_amt"}
+AMOUNT_COL = {"ulb": "log_amount", "sparkov": "log_amt", "paysim": "log_amount"}
 PROB_MODELS = {"lr", "nb", "knn", "dt", "rf", "ada", "xgb", "mlp"}  # scores are predict_proba
 C_A_MAIN = 5.0
 C_A_SENS = [1.0, 5.0, 25.0]
+# Review cost per alert in each dataset's currency. C_a = 5 was set for card amounts (ULB, Sparkov). PaySim
+# amounts are ~3,600x larger (median legit train amount 172,162 vs Sparkov 47.3), so C_a = 5 would make an
+# alert worthwhile for almost any score. PaySim keeps the Sparkov ratio C_a / median legit train amount
+# (5 / 47.3 = 10.6%): C_a = 5 x 3,600 = 18,000. Fixed from train-period amounts only, before any PaySim
+# threshold result was seen. Every C_a (main value and sensitivity grids) is multiplied by this factor.
+COST_SCALE = {"ulb": 1.0, "sparkov": 1.0, "paysim": 3600.0}
 BUDGET = 0.005
 RULES = ["f1_pooled", "f1_fold_median", "cost_global", "cost_amount_aware", "alert_budget", "oracle"]
 
@@ -79,6 +85,8 @@ def evaluate(y, amt, pred, c_a) -> dict:
 
 
 def run(ds_name: str) -> None:
+    C_A_MAIN = globals()["C_A_MAIN"] * COST_SCALE[ds_name]          # noqa: N806 (dataset-scaled)
+    C_A_SENS = [c * COST_SCALE[ds_name] for c in globals()["C_A_SENS"]]  # noqa: N806
     out = RESULTS / "thresholds" / ds_name
     out.mkdir(parents=True, exist_ok=True)
     tr = pd.read_parquet(PROC / f"{ds_name}_train.parquet", columns=["y", AMOUNT_COL[ds_name]])
@@ -171,7 +179,7 @@ def figure(ds_name, results, out) -> None:
     keys = [k for k in MODELS if k in results]
     rules = ["f1_pooled", "f1_fold_median", "cost_global", "cost_amount_aware", "alert_budget"]
     fig, axes = plt.subplots(1, 2, figsize=(8.6, 0.34 * len(keys) + 1.3), sharey=True)
-    for ax, metric, title in [(axes[0], "f1", "Test F1"), (axes[1], "savings", f"Test cost savings (C_a = {C_A_MAIN:g})")]:
+    for ax, metric, title in [(axes[0], "f1", "Test F1"), (axes[1], "savings", f"Test cost savings (C_a = {C_A_MAIN * COST_SCALE[ds_name]:g})")]:
         for ri, r in enumerate(rules):
             pts = [(i, results[k]["test"][r][metric]) for i, k in enumerate(keys) if r in results[k]["test"]]
             ax.scatter([p[1] for p in pts], [p[0] + (ri - 2) * 0.13 for p in pts], s=18, color=ps.SERIES[ri],
@@ -190,7 +198,7 @@ def figure(ds_name, results, out) -> None:
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--dataset", required=True, choices=["ulb", "sparkov"])
+    ap.add_argument("--dataset", required=True, choices=["ulb", "sparkov", "paysim"])
     run(ap.parse_args().dataset)
 
 

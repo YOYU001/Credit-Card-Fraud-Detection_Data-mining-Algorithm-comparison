@@ -1,6 +1,6 @@
 # Progress
 
-Due: **2026-12-19 23:59** (Brightspace). Rules and plan: see `AGENTS.md`.
+Due: **2026-12-19 23:59 US time** (Brightspace) = 2026-12-20 in Taiwan, where the user works. Rules and plan: see `AGENTS.md`.
 
 ## Status
 
@@ -16,13 +16,14 @@ Due: **2026-12-19 23:59** (Brightspace). Rules and plan: see `AGENTS.md`.
 | 7 | Advanced: imbalance methods, threshold/cost, shuffled-vs-time CV experiment, learning curves: `src/imbalance.py`, `src/thresholds.py`, `src/cv_shuffle.py`, `src/learning_curves.py` | ✅ Done (2026-12-14) |
 | 8 | Final model + cost sensitivity, SHAP / permutation importance, case studies (TP/TN/FP/FN, largest FN), history-feature ablation: `src/final_model.py`, `src/ablation.py` | ✅ Done (2026-12-14) |
 | 9 | Stacking (last experiment) | ✅ Done (2026-12-15) |
-| 10 | (Optional) PaySim as 3rd dataset | ⏳ Todo |
+| 10 | PaySim as 3rd dataset, full version (user decision 2026-12-15): download, EDA, preprocessing + leakage check, step 6–9 experiments, balance-column demo: `src/eda_paysim.py`, `src/preprocess.py`, skill `leakage-check` (`check_paysim_leakage.py`) | 🔄 In progress |
 | 11 | Write report (2–4 pages) + AI usage statement | ⏳ Todo |
 
 ## Decision log
 
 - 2026-12-13: Topic = credit card fraud detection; individual project; both bonus parts (≥5 algorithms comparison + advanced analytics).
 - 2026-12-13: Datasets = ULB (main) + Sparkov (readable features). PaySim only if ahead of schedule.
+- 2026-12-15 (user): PaySim is added as the 3rd dataset in the full version (all 11 algorithms and the step 7–9 experiments), before the report, because a reduced version would not be comparable.
 - 2026-12-13: Inner CV = TimeSeriesSplit, not StratifiedKFold; all 5 mitigations for unequal fold fraud ratios are applied.
 - 2026-12-13: Stacking is the final experiment; a "no improvement" result is acceptable.
 - 2026-12-14: Sparkov train+test concatenated to compute cumulative features (no label used); models train only on the train period.
@@ -266,6 +267,21 @@ Findings:
 - Limitations / future work (user request): on Sparkov, 34% of the final model's FN are the card's **first** fraud (vs 9% of TP). The per-card history features only start to fire once a fraud burst is under way, so first-fraud detection is a limitation; future direction: features that do not need earlier fraud on the card (e.g. merchant- or device-level signals, population-level drift of the card's behaviour), or a separate model for the first transaction of an unusual pattern.
 - Put the LR splines / interaction table (fold 5: plain 0.618 → splines 0.846 → + category × numeric 0.945, XGBoost 0.980) in the Discussion, as evidence that LR's low Sparkov score is underfitting of a non-linear fraud pattern.
 
+## Step 10: PaySim (in progress)
+
+Design decisions (2026-12-15; EDA `results/eda/paysim/`):
+- Data: Kaggle `ealaxi/paysim1`, 6,362,620 rows, 8,213 frauds (0.129%), `step` 1–743 = hours of a 30-day simulation. Download verified (rows, frauds).
+- **Modelling set = TRANSFER + CASH_OUT only** (2,770,409 rows, 0.297% fraud): the other three types have no fraud, also in the train period. Reported as a fixed rule: other types are never alerted.
+- **Split**: time order, cut after step 354 = where the modelling rows reach 80% (whole steps). Train steps 1–354: 2,217,905 rows, 3,955 frauds (0.178%); test steps 355–743: 552,504 rows, 4,258 frauds (0.771%). Why not 80% of the time range (as ULB): legit volume collapses after ~step 400 while frauds per step stay flat (~10/step), so that cut would leave 51k test rows at 3.2% fraud. The prevalence shift (0.18% → 0.77%) remains and must be reported; test PR-AUC is not comparable to CV PR-AUC (different no-skill baselines).
+- **Balance columns are not features**: the dataset note says detected frauds are cancelled and the four balance columns must not be used. They nearly reveal the label (origin balance adds up for 99.5% of frauds vs 9.5% of legit; amount = full origin balance for 97.8% of frauds vs 0.0%). Kept only as `demo_*` columns for an ablation that adds them back ("how much would they inflate the score").
+- `isFlaggedFraud` (16 rows, a simulator rule) dropped. `nameOrig` almost never repeats (9,298 of 6.35M), so no origin history.
+- **Features (12)**: log_amount, is_transfer, hour (+ sin/cos; hour = step mod 24), and 7 destination-account history features from strictly earlier steps of the same `nameDest`, over all five transaction types (same-step rows are not "past"): dest_is_new, log_dest_n_past, dest_n_24h, log_dest_amt_sum_24h, log_dest_mean_amt_past, log_amt_to_dest_mean, log_steps_since_dest_prev. Leakage check (`check_paysim_leakage.py`, output in `results/preprocess/paysim_leakage_check.txt`) ALL PASS (feature list disjoint from demo_*/ids/label; brute force 900 rows; future perturbation max diff 0; processed files incl. demo_* match); a deliberate leak (window including the current step) is caught.
+- EDA facts for the report: legit transactions happen almost only in daytime, so the fraud rate is 64% at hour 5 (train period); TRANSFER/CASH_OUT destinations seen in an earlier step: legit 84.9%, fraud 36.7%.
+- Same protocol as ULB/Sparkov (TimeSeriesSplit(5), val frauds per fold 1336/474/591/570/512, grid, caps as Sparkov: KNN 200k, SVM 50k, AdaBoost 300k, AE 300k). Note: the inner TimeSeriesSplit cuts on row counts, so a fold boundary can fall inside one step (an hour holds up to ~20k rows); features are unaffected (strictly earlier steps), but a fraud TRANSFER and its CASH_OUT in the same step can land on both sides. The outer train/test cut is on a whole step.
+- **Review cost C_a for PaySim = 18,000** (code review finding, fixed before any PaySim threshold result): C_a = 5 suits card amounts, but PaySim amounts are ~3,600× larger (median legit train amount 172,162 vs Sparkov 47.3), so C_a = 5 would make almost every alert worthwhile. PaySim keeps Sparkov's ratio C_a / median legit train amount (10.6%): every C_a (main 5 and the grids 1/5/20/50, 1/5/25) is multiplied by 3,600 (`thresholds.COST_SCALE`). ULB and Sparkov are unchanged (scale 1; threshold results re-run bit-identical).
+- Disclosure for the report: the split rule (80% of rows, not 80% of time) was chosen after looking at the volume and fraud rate over the whole month, test period included; the rule itself uses only row counts, no labels.
+- Plan: baselines (11) → thresholds → imbalance → learning curves → final model (if XGBoost is best or near-best by CV, as on the other datasets) → ablations (no destination history; + forbidden balance columns) → stacking.
+
 ## Next step
 
-Step 11: the report (2–4 pages + AI usage statement), using `Progress.md` sections "Step 6"–"Step 9 results" and "Report notes". Step 10 (PaySim) only if time allows (deadline 2026-12-19 23:59).
+Finish step 10 (PaySim, plan above), then step 11: the report (2–4 pages + AI usage statement), using `Progress.md` sections "Step 6"–"Step 10" and "Report notes".

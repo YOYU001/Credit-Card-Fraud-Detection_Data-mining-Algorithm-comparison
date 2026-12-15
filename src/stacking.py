@@ -22,7 +22,7 @@ threshold is chosen on meta-OOF scores pooled from 4 meta-models (trained on fol
 applied to the meta-model refit on folds 1-5. The meta-CV score is a model-selection score: C is chosen on
 the same folds, and so were the base models' hyper-parameters in step 6.
 
-Usage: python src/stacking.py --dataset ulb|sparkov   ->  results/stacking/<ds>/
+Usage: python src/stacking.py --dataset ulb|sparkov|paysim   ->  results/stacking/<ds>/
        python src/stacking.py --figure                 ->  results/stacking/stacking.png (needs both runs)
 """
 from __future__ import annotations
@@ -44,7 +44,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import plot_style as ps  # noqa: E402
 from common import PRED, PROC, RESULTS, SEED, best_f1_threshold, ranking_metrics, threshold_metrics  # noqa: E402
 from runner import log  # noqa: E402
-from thresholds import AMOUNT_COL, PROB_MODELS, evaluate, min_cost_threshold  # noqa: E402
+from thresholds import AMOUNT_COL, COST_SCALE, PROB_MODELS, evaluate, min_cost_threshold  # noqa: E402
 
 ALL_KEYS = ["lr", "nb", "knn", "dt", "svm", "rf", "ada", "xgb", "mlp", "iforest", "ae"]
 STACKS = {"xgb+mlp+ae": ["xgb", "mlp", "ae"], "xgb+mlp": ["xgb", "mlp"], "all 11": ALL_KEYS}
@@ -54,6 +54,9 @@ C_GRID = [0.01, 0.1, 1.0, 10.0]
 C_A = 5.0
 N_BOOT = 500
 EPS = 1e-9
+# bootstrap clusters: rows of one account are not independent (Sparkov: card bursts; PaySim: mule destinations)
+CLUSTER_COL = {"sparkov": "cc_num", "paysim": "dest"}
+CLUSTER_TEXT = {"sparkov": "cluster bootstrap over cards", "paysim": "cluster bootstrap over destination accounts"}
 
 
 def transform(key: str, s: np.ndarray) -> np.ndarray:
@@ -100,7 +103,8 @@ def paired_bootstrap(y, a, b, clusters):
     """Cluster bootstrap of the test PR-AUC difference a - b.
 
     Resamples whole clusters with replacement (Sparkov: cards, because a card's frauds come in bursts and are
-    not independent; ULB has no card id, so every row is its own cluster). A drawn cluster's rows get a weight
+    not independent; PaySim: destination accounts, frauds go to mule accounts; ULB has no account id, so
+    every row is its own cluster). A drawn cluster's rows get a weight
     = number of times it was drawn. A fresh rng with the same seed per call: every candidate sees the same draws.
     """
     rng = np.random.default_rng(SEED)
@@ -117,6 +121,7 @@ def paired_bootstrap(y, a, b, clusters):
 
 
 def run(ds_name: str) -> None:
+    C_A = globals()["C_A"] * COST_SCALE[ds_name]   # noqa: N806 (dataset-scaled, see thresholds.COST_SCALE)
     out = RESULTS / "stacking" / ds_name
     out.mkdir(parents=True, exist_ok=True)
     idx, fold, oof, test, raw = load_level1(ds_name)
@@ -125,8 +130,9 @@ def run(ds_name: str) -> None:
     yo = tr["y"].to_numpy()[idx].astype(int)
     ao = np.expm1(tr[AMOUNT_COL[ds_name]].to_numpy(np.float64))[idx]
     yt = te["y"].to_numpy().astype(int)
-    if ds_name == "sparkov":
-        clusters = pd.factorize(pd.read_parquet(PROC / "sparkov_test.parquet", columns=["cc_num"])["cc_num"])[0]
+    if ds_name in CLUSTER_COL:
+        col = CLUSTER_COL[ds_name]
+        clusters = pd.factorize(pd.read_parquet(PROC / f"{ds_name}_test.parquet", columns=[col])[col])[0]
     else:
         clusters = np.arange(len(yt))
     at = np.expm1(te[AMOUNT_COL[ds_name]].to_numpy(np.float64))
@@ -209,9 +215,9 @@ def write_summary(ds_name, res, meta, out):
             t[c] = t[c].map(lambda v: "" if pd.isna(v) else f"{v:.4f}" if abs(v) < 10 else f"{v:,.0f}")
     lines = [f"# Stacking: {ds_name}", "",
              f"Meta-CV = time-ordered CV on the OOF rows (train folds 1..k, validate fold k+1; folds 2..5). "
-             f"Threshold = cost_global at C_a = {C_A} on the pooled meta-OOF scores. "
+             f"Threshold = cost_global at C_a = {C_A * COST_SCALE[ds_name]:g} on the pooled meta-OOF scores. "
              f"Test PR-AUC difference vs XGBoost with a paired bootstrap 95% CI ({N_BOOT} resamples; "
-             f"{'cluster bootstrap over cards' if ds_name == 'sparkov' else 'row bootstrap (no card id)'}). "
+             f"{CLUSTER_TEXT.get(ds_name, 'row bootstrap (no account id)')}). "
              "meta-CV PR-AUC is a model-selection score (C and the base models' hyper-parameters were chosen on "
              "the same folds), not an unbiased estimate.", "",
              "| " + " | ".join(cols) + " |", "|" + "---|" * len(cols)]
@@ -232,8 +238,10 @@ def write_summary(ds_name, res, meta, out):
 def figure() -> None:
     ps.apply()
     names = [REF, "mlp", "ae", "xgb+mlp", "xgb+mlp+ae", "all 11", "mean z (xgb+mlp+ae)"]
-    fig, axes = plt.subplots(1, 2, figsize=(11, 4.0))
-    for ax, ds_name in zip(axes, ["sparkov", "ulb"]):
+    dsets = [d for d in ["sparkov", "paysim", "ulb"] if (RESULTS / "stacking" / d / "results.csv").exists()]
+    fig, axes = plt.subplots(1, len(dsets), figsize=(5.5 * len(dsets), 4.0), squeeze=False)
+    axes = axes[0]
+    for ax, ds_name in zip(axes, dsets):
         res = pd.read_csv(RESULTS / "stacking" / ds_name / "results.csv").set_index("model").loc[names]
         ypos = np.arange(len(names))[::-1]
         ax.scatter(res["metacv_pr_auc"], ypos + 0.12, color=ps.SERIES[0], s=36, label="meta-CV (folds 2-5)", zorder=3)
@@ -260,7 +268,7 @@ def figure() -> None:
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--dataset", choices=["ulb", "sparkov"])
+    ap.add_argument("--dataset", choices=["ulb", "sparkov", "paysim"])
     ap.add_argument("--figure", action="store_true")
     a = ap.parse_args()
     if a.dataset:

@@ -90,14 +90,14 @@ MODELS: dict[str, ModelSpec] = {m.key: m for m in [
     ModelSpec("knn", "KNN", "supervised",
               lambda n_neighbors: _scaled(KNeighborsClassifier(n_neighbors=n_neighbors, weights="distance", algorithm="brute")),
               [{"n_neighbors": 5}, {"n_neighbors": 25}],
-              max_train={"sparkov": 200_000}),
+              max_train={"sparkov": 200_000, "paysim": 200_000}),
     ModelSpec("dt", "Decision Tree", "supervised",
               lambda max_depth: DecisionTreeClassifier(max_depth=max_depth, min_samples_leaf=20, random_state=SEED),
               [{"max_depth": 6}, {"max_depth": 12}, {"max_depth": 20}]),
     ModelSpec("svm", "SVM (RBF)", "supervised",
               lambda C: _scaled(SVC(C=C, kernel="rbf", gamma="scale", cache_size=1000, random_state=SEED)),
               [{"C": 0.1}, {"C": 1.0}],
-              max_train={"ulb": 50_000, "sparkov": 50_000}),
+              max_train={"ulb": 50_000, "sparkov": 50_000, "paysim": 50_000}),
     ModelSpec("rf", "Random Forest", "supervised",
               lambda min_samples_leaf: RandomForestClassifier(n_estimators=200, min_samples_leaf=min_samples_leaf,
                                                               max_features="sqrt", n_jobs=-1, random_state=SEED),
@@ -107,7 +107,7 @@ MODELS: dict[str, ModelSpec] = {m.key: m for m in [
               lambda max_depth: AdaBoostClassifier(DecisionTreeClassifier(max_depth=max_depth, random_state=SEED),
                                                    n_estimators=200, learning_rate=0.5, random_state=SEED),
               [{"max_depth": 1}, {"max_depth": 3}],
-              max_train={"sparkov": 300_000}),  # sequential boosting; ~18 min per config already on ULB
+              max_train={"sparkov": 300_000, "paysim": 300_000}),  # sequential boosting; ~18 min per config already on ULB
     ModelSpec("xgb", "XGBoost", "supervised",
               lambda max_depth: XGBClassifier(n_estimators=300, learning_rate=0.1, max_depth=max_depth, subsample=0.8,
                                               colsample_bytree=0.8, tree_method="hist", n_jobs=-1,
@@ -125,5 +125,5 @@ MODELS: dict[str, ModelSpec] = {m.key: m for m in [
     ModelSpec("ae", "Autoencoder", "unsupervised",
               lambda bottleneck: _scaled(AutoencoderDetector(bottleneck=bottleneck)),
               [{"bottleneck": 4}, {"bottleneck": 8}],
-              max_train={"sparkov": 300_000}),
+              max_train={"sparkov": 300_000, "paysim": 300_000}),
 ]}

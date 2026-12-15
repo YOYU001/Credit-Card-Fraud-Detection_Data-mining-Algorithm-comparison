@@ -2,7 +2,8 @@
 
 Rules followed (AGENTS.md §4):
 - Features come from the explicit lists (ULB: results/preprocess/ulb_preprocess.json,
-  Sparkov: SPARKOV_NUMERIC + SPARKOV_CATEGORICAL). `y`, `t`, `cc_num` are never features.
+  Sparkov: SPARKOV_NUMERIC + SPARKOV_CATEGORICAL, PaySim: PAYSIM_NUMERIC). `y`, `t`, `cc_num`, `dest`
+  and PaySim's `demo_*` balance columns are never features.
 - Rows stay in time order; CV = TimeSeriesSplit on that order.
 - Sparkov `category` is one-hot encoded here with the FIXED category list stored in
   the parquet dtype (a schema, nothing is learned from the data). Scaling, which
@@ -66,6 +67,9 @@ def load_dataset(name: str) -> Dataset:
     elif name == "sparkov":
         from preprocess import SPARKOV_CATEGORICAL, SPARKOV_NUMERIC
         numeric, categorical = SPARKOV_NUMERIC, SPARKOV_CATEGORICAL
+    elif name == "paysim":
+        from preprocess import PAYSIM_NUMERIC
+        numeric, categorical = PAYSIM_NUMERIC, []   # demo_* balance columns are never features
     else:
         raise ValueError(name)
     out = {}

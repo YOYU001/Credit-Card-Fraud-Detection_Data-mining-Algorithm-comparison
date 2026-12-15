@@ -2,14 +2,15 @@
 
 - ULB Credit Card Fraud (2013) from Kaggle (mlg-ulb/creditcardfraud).
 - Sparkov simulated transactions from Kaggle (kartik2112/fraud-detection).
-- Both need KAGGLE_API_TOKEN in .env at the repo root.
+- PaySim simulated mobile-money transactions from Kaggle (ealaxi/paysim1), step 10.
+- All need KAGGLE_API_TOKEN in .env at the repo root.
 - Network failures are retried 3 times.
 
 Re-runnable: a dataset whose parquet output already exists is skipped
 unless --force is given.
 
 Usage:
-    python src/download_data.py [--only ulb|sparkov] [--force]
+    python src/download_data.py [--only ulb|sparkov|paysim] [--force]
 """
 from __future__ import annotations
 
@@ -27,6 +28,7 @@ DATA = ROOT / "data"
 # time-based split; the original Kaggle release is used instead.
 ULB_KAGGLE = "mlg-ulb/creditcardfraud"
 SPARKOV_KAGGLE = "kartik2112/fraud-detection"
+PAYSIM_KAGGLE = "ealaxi/paysim1"
 
 
 # Expected (rows, frauds) of each published file; a mismatch means a broken or changed download.
@@ -34,6 +36,7 @@ EXPECTED = {
     "ulb": (284_807, 492),
     "fraudTrain": (1_296_675, 7_506),
     "fraudTest": (555_719, 2_145),
+    "paysim": (6_362_620, 8_213),
 }
 
 
@@ -114,9 +117,28 @@ def download_sparkov(force: bool) -> None:
         print(f"[sparkov] saved {out}  shape={df.shape}  fraud={int(df['is_fraud'].sum())}")
 
 
+def download_paysim(force: bool) -> None:
+    out = DATA / "paysim" / "paysim.parquet"
+    if out.exists() and not force:
+        print(f"[paysim] exists, skip: {out}")
+        return
+    raw = DATA / "paysim" / "raw"
+    raw.mkdir(parents=True, exist_ok=True)
+    print(f"[paysim] downloading {PAYSIM_KAGGLE} ...")
+    retry(lambda: kaggle_api().dataset_download_files(PAYSIM_KAGGLE, path=str(raw), unzip=True, quiet=False),
+          "paysim")
+    csvs = sorted(raw.glob("*.csv"))
+    if len(csvs) != 1:
+        raise ValueError(f"[paysim] expected one CSV in {raw}, found {[c.name for c in csvs]}")
+    df = pd.read_csv(csvs[0])
+    check("paysim", df, "isFraud")
+    df.to_parquet(out, index=False)
+    print(f"[paysim] saved {out}  shape={df.shape}  fraud={int(df['isFraud'].sum())}")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--only", choices=["ulb", "sparkov"], help="download only one dataset")
+    parser.add_argument("--only", choices=["ulb", "sparkov", "paysim"], help="download only one dataset")
     parser.add_argument("--force", action="store_true", help="re-download even if output exists")
     args = parser.parse_args()
 
@@ -124,6 +146,8 @@ def main() -> None:
         download_ulb(args.force)
     if args.only in (None, "sparkov"):
         download_sparkov(args.force)
+    if args.only in (None, "paysim"):
+        download_paysim(args.force)
 
 
 if __name__ == "__main__":

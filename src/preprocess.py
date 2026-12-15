@@ -1,8 +1,9 @@
-"""Preprocessing and feature engineering for ULB and Sparkov.
+"""Preprocessing and feature engineering for ULB, Sparkov and PaySim (step 10).
 
 Outputs (git-ignored, under data/processed/):
     ulb_train.parquet, ulb_test.parquet
     sparkov_train.parquet, sparkov_test.parquet
+    paysim_train.parquet, paysim_test.parquet
 Each file holds the feature columns, the label column `y`, and the time column
 `t` (used later for ordering / TimeSeriesSplit). The feature lists and a short
 report go to results/preprocess/.
@@ -15,9 +16,16 @@ Rules (AGENTS.md):
   the same card (time windows closed="left"; same-second rows are not "past"),
   and are computed by `sparkov_features`, which never receives the label.
 - `trans_date_trans_time` is the time column; `unix_time` is not used.
+- PaySim: only TRANSFER and CASH_OUT rows (the only types with fraud, also in the train period);
+  time = `step` (hour); train = steps up to the step where the time-ordered rows reach 80%.
+  The balance columns are NOT features (the dataset note: detected frauds are cancelled, so they
+  must not be used); they are kept as `demo_*` columns only for the leakage demonstration.
+  `isFlaggedFraud` (a simulator rule) is dropped. Destination-account history features use only
+  rows of strictly earlier steps (same-step rows are not "past"), over all transaction types, and
+  are computed by `paysim_features`, which never receives the label.
 
 Usage:
-    python src/preprocess.py [--only ulb|sparkov]
+    python src/preprocess.py [--only ulb|sparkov|paysim]
 """
 from __future__ import annotations
 
@@ -206,9 +214,143 @@ def preprocess_sparkov() -> dict:
     }
 
 
+# --------------------------------------------------------------------------- PaySim
+PAYSIM_NUMERIC = [
+    "log_amount", "is_transfer", "hour", "hour_sin", "hour_cos",
+    # destination-account history (strictly earlier steps only, all transaction types)
+    "dest_is_new", "log_dest_n_past", "dest_n_24h", "log_dest_amt_sum_24h", "log_dest_mean_amt_past",
+    "log_amt_to_dest_mean", "log_steps_since_dest_prev",
+]
+PAYSIM_FRAUD_TYPES = ["TRANSFER", "CASH_OUT"]
+PAYSIM_TRAIN_ROW_FRACTION = 0.80
+PAYSIM_NO_HISTORY_STEPS = 744       # fill value of steps-since-previous for a destination's first transaction
+                                    # (> any real gap, max 742, so np.minimum never truncates a real gap)
+PAYSIM_BALANCES = ["oldbalanceOrg", "newbalanceOrig", "oldbalanceDest", "newbalanceDest"]
+# NOT features: only for the "what if the forbidden balance columns were used" demonstration
+PAYSIM_DEMO = ["demo_log_oldbalanceOrg", "demo_log_newbalanceOrig", "demo_log_oldbalanceDest",
+               "demo_log_newbalanceDest", "demo_err_orig", "demo_err_dest"]
+_STEP_KEY = 1024                    # > max step + 25: key = dest * _STEP_KEY + step stays unique and ordered
+
+
+def paysim_features(tx: pd.DataFrame) -> pd.DataFrame:
+    """Build PaySim features from raw transactions (ALL types) WITHOUT the label.
+
+    `tx` must not contain `isFraud` / `isFlaggedFraud`. Returns PAYSIM_NUMERIC aligned to tx.index.
+    History windows count rows of the same destination with step in [s - 24, s - 1] (24h) or < s (all).
+    """
+    for c in ("isFraud", "isFlaggedFraud"):
+        if c in tx.columns:
+            raise LabelLeakError(f"feature builder must never see the label ({c})")
+    if not tx.index.is_unique:
+        raise ValueError("tx.index must be unique")
+    if tx["step"].max() + 25 >= _STEP_KEY:
+        raise ValueError("step too large for the window key")
+    step = tx["step"].to_numpy(np.int64)
+    amt = tx["amount"].to_numpy(np.float64)
+    dest = pd.factorize(tx["nameDest"])[0].astype(np.int64)
+
+    # one row per (dest, step): count and amount sum, sorted by dest then step
+    agg = (pd.DataFrame({"dest": dest, "step": step, "amt": amt})
+           .groupby(["dest", "step"], sort=True)["amt"].agg(cnt="size", tot="sum").reset_index())
+    g = agg.groupby("dest", sort=False)
+    agg["n_past"] = g["cnt"].cumsum() - agg["cnt"]              # rows at strictly earlier steps
+    agg["sum_past"] = g["tot"].cumsum() - agg["tot"]
+    agg["prev_step"] = g["step"].shift(1)
+    key = agg["dest"].to_numpy() * _STEP_KEY + agg["step"].to_numpy()
+    agg_dest = agg["dest"].to_numpy()
+    # cumulative sums restart for every destination (a global running sum would reach ~1e12 and the
+    # window differences would then depend, through rounding, on other accounts' later rows)
+    c_cnt = g["cnt"].cumsum().to_numpy()
+    c_tot = g["tot"].cumsum().to_numpy()
+
+    def upto(k, d, c):                                          # sum of c over the dest's own keys <= k
+        i = np.searchsorted(key, k, side="right") - 1
+        ok = (i >= 0) & (agg_dest[np.maximum(i, 0)] == d)
+        return np.where(ok, c[np.maximum(i, 0)], 0)
+
+    hi, lo = key - 1, key - 25                                   # steps s-24 .. s-1 of the same dest
+    agg["n_24h"] = upto(hi, agg_dest, c_cnt) - upto(lo, agg_dest, c_cnt)
+    agg["sum_24h"] = upto(hi, agg_dest, c_tot) - upto(lo, agg_dest, c_tot)
+
+    row_key = dest * _STEP_KEY + step
+    pos = np.searchsorted(key, row_key)
+    if not np.array_equal(key[pos], row_key):
+        raise RuntimeError("row -> (dest, step) lookup failed")
+    a = agg.iloc[pos].reset_index(drop=True)
+
+    f = pd.DataFrame(index=tx.index)
+    f["log_amount"] = np.log1p(amt)
+    f["is_transfer"] = (tx["type"].to_numpy() == "TRANSFER").astype(int)
+    f = f.join(hour_cyclic(pd.Series(step % 24, index=tx.index).astype(float)))
+    n_past = a["n_past"].to_numpy()
+    f["dest_is_new"] = (n_past == 0).astype(int)
+    f["log_dest_n_past"] = np.log1p(n_past)
+    f["dest_n_24h"] = a["n_24h"].to_numpy()
+    f["log_dest_amt_sum_24h"] = np.log1p(a["sum_24h"].to_numpy())
+    # No history: compare the amount with itself (ratio 1), as for Sparkov cards.
+    mean_past = np.where(n_past > 0, a["sum_past"].to_numpy() / np.maximum(n_past, 1), amt)
+    f["log_dest_mean_amt_past"] = np.log1p(mean_past)
+    # log: a destination with a tiny past mean gives ratios up to ~1e7, which would swamp scaled models
+    f["log_amt_to_dest_mean"] = np.log1p(amt / np.maximum(mean_past, 0.01))
+    gap = step - a["prev_step"].to_numpy()
+    gap = np.where(np.isnan(gap), PAYSIM_NO_HISTORY_STEPS, np.minimum(gap, PAYSIM_NO_HISTORY_STEPS))
+    f["log_steps_since_dest_prev"] = np.log1p(gap)
+    return f[PAYSIM_NUMERIC]
+
+
+def paysim_demo_columns(tx: pd.DataFrame) -> pd.DataFrame:
+    """Balance-based columns that the dataset note forbids; kept only for the leakage demonstration."""
+    d = pd.DataFrame(index=tx.index)
+    for c in PAYSIM_BALANCES:
+        d[f"demo_log_{c}"] = np.log1p(tx[c].clip(lower=0))
+    d["demo_err_orig"] = tx["oldbalanceOrg"] - tx["amount"] - tx["newbalanceOrig"]
+    d["demo_err_dest"] = tx["oldbalanceDest"] + tx["amount"] - tx["newbalanceDest"]
+    return d[PAYSIM_DEMO]
+
+
+def paysim_split_step(steps: pd.Series) -> int:
+    """Last train step: where the time-ordered modelling rows reach 80% (whole steps only)."""
+    return int(steps.sort_values(kind="stable").iloc[int(PAYSIM_TRAIN_ROW_FRACTION * len(steps)) - 1])
+
+
+def preprocess_paysim() -> dict:
+    raw = pd.read_parquet(DATA / "paysim" / "paysim.parquet")
+    raw = raw.sort_values("step", kind="stable").reset_index(drop=True)
+    feats = paysim_features(raw.drop(columns=["isFraud", "isFlaggedFraud"]))
+    keep = raw["type"].isin(PAYSIM_FRAUD_TYPES)
+    fraud_types = sorted(raw.loc[raw["isFraud"] == 1, "type"].unique().tolist())
+    if not set(fraud_types) <= set(PAYSIM_FRAUD_TYPES):
+        raise ValueError(f"fraud outside {PAYSIM_FRAUD_TYPES}: {fraud_types}")
+    out = feats.join(paysim_demo_columns(raw)).assign(
+        y=raw["isFraud"].astype(int), t=raw["step"], dest=raw["nameDest"])[keep].reset_index(drop=True)
+    cut = paysim_split_step(out["t"])
+    PROC.mkdir(parents=True, exist_ok=True)
+    split = {}
+    for name, part in (("train", out[out["t"] <= cut]), ("test", out[out["t"] > cut])):
+        part.to_parquet(PROC / f"paysim_{name}.parquet", index=False)
+        split[name] = {"rows": len(part), "fraud": int(part["y"].sum()),
+                       "steps": [int(part["t"].min()), int(part["t"].max())]}
+    train = out[out["t"] <= cut]
+    stats = train[PAYSIM_NUMERIC].describe().T[["mean", "50%", "min", "max"]].round(3)
+    by_class = train.groupby("y")[PAYSIM_NUMERIC].median().T.round(3)
+    by_class.columns = ["median_legit", "median_fraud"]
+    stats = stats.join(by_class)
+    OUT.mkdir(parents=True, exist_ok=True)
+    stats.to_csv(OUT / "paysim_feature_stats_train.csv")
+    return {
+        "raw_rows": len(raw), "modelling_rows": int(keep.sum()), "kept_types": PAYSIM_FRAUD_TYPES,
+        "last_train_step": cut, "train": split["train"], "test": split["test"],
+        "numeric_features": PAYSIM_NUMERIC, "categorical_features": [],
+        "not_features": {"demo (balance columns, forbidden by the dataset note)": PAYSIM_DEMO,
+                         "dropped": ["isFlaggedFraud", "nameOrig (origins almost never repeat)"],
+                         "id": "dest (nameDest, kept only as id)"},
+        "feature_stats_train": stats.reset_index(names="feature").to_dict(orient="records"),
+    }
+
+
 def main() -> None:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("--only", choices=["ulb", "sparkov"])
+    p.add_argument("--only", choices=["ulb", "sparkov", "paysim"])
     a = p.parse_args()
     OUT.mkdir(parents=True, exist_ok=True)
     if a.only in (None, "ulb"):
@@ -220,6 +362,10 @@ def main() -> None:
         r = preprocess_sparkov()
         (OUT / "sparkov_preprocess.json").write_text(json.dumps(r, indent=2, default=str))
         print("[sparkov]", {k: r[k] for k in ("train", "test")})
+    if a.only in (None, "paysim"):
+        r = preprocess_paysim()
+        (OUT / "paysim_preprocess.json").write_text(json.dumps(r, indent=2, default=str))
+        print("[paysim]", {k: r[k] for k in ("last_train_step", "train", "test")})
 
 
 if __name__ == "__main__":

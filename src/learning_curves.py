@@ -11,7 +11,7 @@ Train PR-AUC (on the rows fitted) vs validation PR-AUC shows over/under-fitting 
 The test set is not used.
 
 Usage:
-    python src/learning_curves.py --dataset ulb|sparkov [--models lr,rf,xgb,mlp] [--force]
+    python src/learning_curves.py --dataset ulb|sparkov|paysim [--models lr,rf,xgb,mlp] [--force]
     python src/learning_curves.py --dataset ulb --report
 """
 from __future__ import annotations
@@ -148,7 +148,7 @@ def report(ds_name) -> None:
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--dataset", required=True, choices=["ulb", "sparkov"])
+    ap.add_argument("--dataset", required=True, choices=["ulb", "sparkov", "paysim"])
     ap.add_argument("--models", default=",".join(KEYS))
     ap.add_argument("--force", action="store_true")
     ap.add_argument("--report", action="store_true")

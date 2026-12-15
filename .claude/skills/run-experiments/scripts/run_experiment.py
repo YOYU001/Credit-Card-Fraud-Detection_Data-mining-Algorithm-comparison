@@ -1,4 +1,4 @@
-"""Run one experiment of steps 6-9 for one or both datasets, with logging, then build its report.
+"""Run one experiment of steps 6-10 for one or all datasets, with logging, then build its report.
 
 Calls the experiment's script in src/ with the project's conda interpreter (not `conda run`,
 which buffers output), appends to logs/<experiment>_<ds>.log, and finally builds the report.
@@ -10,7 +10,8 @@ Experiments:
     cv_shuffle       step 7c: shuffled vs time-ordered CV, Sparkov only (src/cv_shuffle.py)
     learning_curves  step 7d: learning curves on a fixed validation period (src/learning_curves.py)
     final_model      step 8a: final XGBoost + cost threshold, cost sensitivity, SHAP, case studies (src/final_model.py)
-    ablation         step 8b: Sparkov without the per-card history features (src/ablation.py)
+    ablation         step 8b / 10: feature-group ablations (Sparkov no history; PaySim no history,
+                     PaySim + forbidden balance columns) (src/ablation.py)
     stacking         step 9: LR meta-learner on the saved OOF scores vs XGBoost (src/stacking.py)
 
 Usage:
@@ -30,14 +31,14 @@ ROOT = Path(__file__).resolve().parents[4]
 
 # script, datasets it supports, whether it takes --dataset, whether training and report are separate
 EXPERIMENTS = {
-    "baselines": ("baselines.py", ["ulb", "sparkov"], True, True),
-    "imbalance": ("imbalance.py", ["ulb", "sparkov"], True, True),
-    "thresholds": ("thresholds.py", ["ulb", "sparkov"], True, False),
+    "baselines": ("baselines.py", ["ulb", "sparkov", "paysim"], True, True),
+    "imbalance": ("imbalance.py", ["ulb", "sparkov", "paysim"], True, True),
+    "thresholds": ("thresholds.py", ["ulb", "sparkov", "paysim"], True, False),
     "cv_shuffle": ("cv_shuffle.py", ["sparkov"], False, True),
-    "learning_curves": ("learning_curves.py", ["ulb", "sparkov"], True, True),
-    "final_model": ("final_model.py", ["ulb", "sparkov"], True, False),
-    "ablation": ("ablation.py", ["sparkov"], False, True),
-    "stacking": ("stacking.py", ["ulb", "sparkov"], True, False),
+    "learning_curves": ("learning_curves.py", ["ulb", "sparkov", "paysim"], True, True),
+    "final_model": ("final_model.py", ["ulb", "sparkov", "paysim"], True, False),
+    "ablation": ("ablation.py", ["sparkov", "paysim"], True, True),
+    "stacking": ("stacking.py", ["ulb", "sparkov", "paysim"], True, False),
 }
 # extra command run once after all datasets succeeded (cross-dataset figure)
 POST = {
@@ -56,7 +57,7 @@ def run(cmd: list[str], log: Path) -> int:
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--experiment", required=True, choices=list(EXPERIMENTS))
-    ap.add_argument("--dataset", default="all", choices=["ulb", "sparkov", "all"])
+    ap.add_argument("--dataset", default="all", choices=["ulb", "sparkov", "paysim", "all"])
     ap.add_argument("--models", default=None, help="comma-separated model keys (default: the experiment's own list)")
     ap.add_argument("--force", action="store_true", help="re-run runs that already have results")
     ap.add_argument("--report-only", action="store_true", help="skip training, rebuild tables and figures")

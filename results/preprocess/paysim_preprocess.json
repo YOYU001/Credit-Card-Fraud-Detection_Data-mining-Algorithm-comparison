@@ -1,0 +1,165 @@
+{
+  "raw_rows": 6362620,
+  "modelling_rows": 2770409,
+  "kept_types": [
+    "TRANSFER",
+    "CASH_OUT"
+  ],
+  "last_train_step": 354,
+  "train": {
+    "rows": 2217905,
+    "fraud": 3955,
+    "steps": [
+      1,
+      354
+    ]
+  },
+  "test": {
+    "rows": 552504,
+    "fraud": 4258,
+    "steps": [
+      355,
+      743
+    ]
+  },
+  "numeric_features": [
+    "log_amount",
+    "is_transfer",
+    "hour",
+    "hour_sin",
+    "hour_cos",
+    "dest_is_new",
+    "log_dest_n_past",
+    "dest_n_24h",
+    "log_dest_amt_sum_24h",
+    "log_dest_mean_amt_past",
+    "log_amt_to_dest_mean",
+    "log_steps_since_dest_prev"
+  ],
+  "categorical_features": [],
+  "not_features": {
+    "demo (balance columns, forbidden by the dataset note)": [
+      "demo_log_oldbalanceOrg",
+      "demo_log_newbalanceOrig",
+      "demo_log_oldbalanceDest",
+      "demo_log_newbalanceDest",
+      "demo_err_orig",
+      "demo_err_dest"
+    ],
+    "dropped": [
+      "isFlaggedFraud",
+      "nameOrig (origins almost never repeat)"
+    ],
+    "id": "dest (nameDest, kept only as id)"
+  },
+  "feature_stats_train": [
+    {
+      "feature": "log_amount",
+      "mean": 11.932,
+      "50%": 12.057,
+      "min": 0.0,
+      "max": 18.342,
+      "median_legit": 12.056,
+      "median_fraud": 12.928
+    },
+    {
+      "feature": "is_transfer",
+      "mean": 0.19,
+      "50%": 0.0,
+      "min": 0.0,
+      "max": 1.0,
+      "median_legit": 0.0,
+      "median_fraud": 0.0
+    },
+    {
+      "feature": "hour",
+      "mean": 15.177,
+      "50%": 15.0,
+      "min": 0.0,
+      "max": 23.0,
+      "median_legit": 15.0,
+      "median_fraud": 12.0
+    },
+    {
+      "feature": "hour_sin",
+      "mean": -0.451,
+      "50%": -0.707,
+      "min": -1.0,
+      "max": 1.0,
+      "median_legit": -0.707,
+      "median_fraud": 0.0
+    },
+    {
+      "feature": "hour_cos",
+      "mean": -0.369,
+      "50%": -0.5,
+      "min": -1.0,
+      "max": 1.0,
+      "median_legit": -0.5,
+      "median_fraud": -0.0
+    },
+    {
+      "feature": "dest_is_new",
+      "mean": 0.154,
+      "50%": 0.0,
+      "min": 0.0,
+      "max": 1.0,
+      "median_legit": 0.0,
+      "median_fraud": 1.0
+    },
+    {
+      "feature": "log_dest_n_past",
+      "mean": 1.664,
+      "50%": 1.792,
+      "min": 0.0,
+      "max": 4.7,
+      "median_legit": 1.792,
+      "median_fraud": 0.0
+    },
+    {
+      "feature": "dest_n_24h",
+      "mean": 1.913,
+      "50%": 1.0,
+      "min": 0.0,
+      "max": 89.0,
+      "median_legit": 1.0,
+      "median_fraud": 0.0
+    },
+    {
+      "feature": "log_dest_amt_sum_24h",
+      "mean": 7.957,
+      "50%": 11.8,
+      "min": 0.0,
+      "max": 19.492,
+      "median_legit": 11.805,
+      "median_fraud": 0.0
+    },
+    {
+      "feature": "log_dest_mean_amt_past",
+      "mean": 12.121,
+      "50%": 12.204,
+      "min": 0.0,
+      "max": 17.502,
+      "median_legit": 12.204,
+      "median_fraud": 12.383
+    },
+    {
+      "feature": "log_amt_to_dest_mean",
+      "mean": 0.753,
+      "50%": 0.693,
+      "min": 0.0,
+      "max": 17.403,
+      "median_legit": 0.693,
+      "median_fraud": 0.693
+    },
+    {
+      "feature": "log_steps_since_dest_prev",
+      "mean": 3.02,
+      "50%": 2.89,
+      "min": 0.693,
+      "max": 6.613,
+      "median_legit": 2.89,
+      "median_fraud": 6.613
+    }
+  ]
+}

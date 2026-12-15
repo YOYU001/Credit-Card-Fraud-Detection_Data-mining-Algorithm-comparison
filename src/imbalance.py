@@ -20,7 +20,7 @@ Protocol = step 6: TimeSeriesSplit CV, OOF max-F1 threshold, refit on the full t
 period, test scored once.
 
 Usage:
-    python src/imbalance.py --dataset ulb|sparkov [--models lr,rf,xgb,mlp] [--methods weight,under,smote,adasyn] [--force]
+    python src/imbalance.py --dataset ulb|sparkov|paysim [--models lr,rf,xgb,mlp] [--methods weight,under,smote,adasyn] [--force]
     python src/imbalance.py --dataset ulb --report
 """
 from __future__ import annotations
@@ -214,7 +214,7 @@ def report(ds_name: str) -> None:
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--dataset", required=True, choices=["ulb", "sparkov"])
+    ap.add_argument("--dataset", required=True, choices=["ulb", "sparkov", "paysim"])
     ap.add_argument("--models", default=",".join(KEYS))
     ap.add_argument("--methods", default=",".join(METHODS))
     ap.add_argument("--force", action="store_true")
