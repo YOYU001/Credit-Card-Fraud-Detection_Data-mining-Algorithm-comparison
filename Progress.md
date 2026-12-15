@@ -17,7 +17,7 @@ Due: **2026-12-19 23:59 US time** (Brightspace) = 2026-12-20 in Taiwan, where th
 | 8 | Final model + cost sensitivity, SHAP / permutation importance, case studies (TP/TN/FP/FN, largest FN), history-feature ablation: `src/final_model.py`, `src/ablation.py` | ✅ Done (2026-12-14) |
 | 9 | Stacking (last experiment) | ✅ Done (2026-12-15) |
 | 10 | PaySim as 3rd dataset, full version (user decision 2026-12-15): download, EDA, preprocessing + leakage check, step 6–9 experiments, balance-column demo: `src/eda_paysim.py`, `src/preprocess.py`, skill `leakage-check` (`check_paysim_leakage.py`) | ✅ Done |
-| 11 | Write report (2–4 pages) + AI usage statement | ⏳ Todo |
+| 11 | Write report (2–4 pages) + AI usage statement | 🔄 Chinese draft `report/report_draft_zh.md` (2026-12-15), figures `results/report_figures/` (`src/report_figures.py`); waiting for user review, then English version |
 
 ## Decision log
 
