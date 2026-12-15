@@ -1,0 +1,6 @@
+group,n,median score,median amount,share amount >= 1e6,share TRANSFER,share hour 0-7,share new destination,median dest_n_24h,share: no earlier fraud to dest
+TP,2605,0.653,945132.0,0.484,0.525,0.531,0.653,0.0,0.997
+FN,1653,0.00914,243119.0,0.117,0.461,0.052,0.599,0.0,0.993
+"FN, 10 largest amount",10,0.0172,10000000.0,1.0,1.0,0.0,1.0,0.0,1.0
+FP,5657,0.103,175238.0,0.155,0.573,0.307,0.503,0.0,0.995
+TN (random 20k),20000,0.000306,167579.0,0.048,0.194,0.01,0.141,0.0,0.99

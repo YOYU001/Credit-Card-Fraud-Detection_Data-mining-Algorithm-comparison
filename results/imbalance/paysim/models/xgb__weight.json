@@ -1,0 +1,164 @@
+{
+  "model": "xgb",
+  "label": "XGBoost",
+  "method": "weight",
+  "dataset": "paysim",
+  "protocol": {
+    "model": "xgb",
+    "method": "weight",
+    "params": {
+      "max_depth": 4
+    },
+    "ratio": 0.1,
+    "seed": 42,
+    "estimator": "BalancedWeight(estimator=XGBClassifier(base_score=None, booster=None,\n                                       callbacks=None, colsample_bylevel=None,\n                                       colsample_bynode=None,\n                                       colsample_bytree=0.8, device=None,\n                                       early_stopping_rounds=None,\n                                       enable_categorical=False,\n                                       eval_metric=None, feature_types=None,\n                                       feature_weights=None, gamma=None,\n                                       grow_policy=None, importance_type=None,\n                                       interaction_constraints=None,\n                                       learning_rate=0.1, max_bin=None,\n                                       max_cat_threshold=None,\n                                       max_cat_to_onehot=None,\n                                       max_delta_step=None, max_depth=4,\n                                       max_leaves=None, min_child_weight=None,\n                                       missing=nan, monotone_constraints=None,\n                                       multi_strategy=None, n_estimators=300,\n                                       n_jobs=-1, num_parallel_tree=None, ...))",
+    "features": [
+      "log_amount",
+      "is_transfer",
+      "hour",
+      "hour_sin",
+      "hour_cos",
+      "dest_is_new",
+      "log_dest_n_past",
+      "dest_n_24h",
+      "log_dest_amt_sum_24h",
+      "log_dest_mean_amt_past",
+      "log_amt_to_dest_mean",
+      "log_steps_since_dest_prev"
+    ],
+    "data_sha1": "32d41a2c4cc5ef007ae3293f97424cd56aa6748c",
+    "threshold_rule": "max_f1_pooled_oof",
+    "folds": [
+      [
+        369655,
+        369655,
+        739305
+      ],
+      [
+        739305,
+        739305,
+        1108955
+      ],
+      [
+        1108955,
+        1108955,
+        1478605
+      ],
+      [
+        1478605,
+        1478605,
+        1848255
+      ],
+      [
+        1848255,
+        1848255,
+        2217905
+      ]
+    ]
+  },
+  "params": {
+    "max_depth": 4
+  },
+  "cv_pr_auc_mean": 0.3655429045287403,
+  "cv_pr_auc_std": 0.04384542402856633,
+  "folds": [
+    {
+      "fold": 1,
+      "pr_auc": 0.3420532889572299,
+      "roc_auc": 0.9247931793927201,
+      "prevalence": 0.003614229676721223,
+      "train_pr_auc": 0.3857728974305813,
+      "fit_rows": 369655,
+      "fit_s": 3.2028448581695557,
+      "convergence_warnings": 0,
+      "other_warnings": [],
+      "n_iter": null
+    },
+    {
+      "fold": 2,
+      "pr_auc": 0.39336938333059057,
+      "roc_auc": 0.9248585331648385,
+      "prevalence": 0.0012822940619504938,
+      "train_pr_auc": 0.4325776501888001,
+      "fit_rows": 739305,
+      "fit_s": 5.930544853210449,
+      "convergence_warnings": 0,
+      "other_warnings": [],
+      "n_iter": null
+    },
+    {
+      "fold": 3,
+      "pr_auc": 0.3890146243080488,
+      "roc_auc": 0.9139490276980049,
+      "prevalence": 0.001598809684837008,
+      "train_pr_auc": 0.45280658182187306,
+      "fit_rows": 1108955,
+      "fit_s": 8.59928297996521,
+      "convergence_warnings": 0,
+      "other_warnings": [],
+      "n_iter": null
+    },
+    {
+      "fold": 4,
+      "pr_auc": 0.2995520043952516,
+      "roc_auc": 0.94102643795193,
+      "prevalence": 0.0015419991884214799,
+      "train_pr_auc": 0.44215468777446587,
+      "fit_rows": 1478605,
+      "fit_s": 11.390035152435303,
+      "convergence_warnings": 0,
+      "other_warnings": [],
+      "n_iter": null
+    },
+    {
+      "fold": 5,
+      "pr_auc": 0.4037252216525805,
+      "roc_auc": 0.929852231330153,
+      "prevalence": 0.001385094007845259,
+      "train_pr_auc": 0.44114850217033175,
+      "fit_rows": 1848255,
+      "fit_s": 14.164147138595581,
+      "convergence_warnings": 0,
+      "other_warnings": [],
+      "n_iter": null
+    }
+  ],
+  "oof": {
+    "pr_auc": 0.29063787673367647,
+    "roc_auc": 0.9154310893765601,
+    "prevalence": 0.0018844853239550925,
+    "threshold": 0.9845436215400696,
+    "tp": 1077,
+    "fp": 1622,
+    "fn": 2406,
+    "tn": 1843145,
+    "precision": 0.39903668025194516,
+    "recall": 0.30921619293712316,
+    "f1": 0.3484309285021029,
+    "mcc": 0.3501939193960044,
+    "accuracy": 0.997820641147031
+  },
+  "refit": {
+    "fit_rows": 2217905,
+    "fit_s": 16.681426763534546,
+    "train_pr_auc": 0.41083494172974167,
+    "convergence_warnings": 0,
+    "other_warnings": [],
+    "n_iter": null
+  },
+  "test": {
+    "pr_auc": 0.5281353281209613,
+    "roc_auc": 0.9422255997450425,
+    "prevalence": 0.007706731534975312,
+    "threshold": 0.9845436215400696,
+    "tp": 1725,
+    "fp": 743,
+    "fn": 2533,
+    "tn": 547503,
+    "precision": 0.6989465153970826,
+    "recall": 0.4051197745420385,
+    "f1": 0.5129348795718108,
+    "mcc": 0.5294812774512346,
+    "accuracy": 0.9940706311628513
+  }
+}

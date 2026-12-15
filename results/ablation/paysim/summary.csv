@@ -1,0 +1,9 @@
+variant,model,best params (all / variant),CV all,CV variant,CV change,folds lower,test all,test variant,test change,test F1 all / variant,test recall all / variant
+no_history,XGBoost,{'max_depth': 4} / {'max_depth': 4},0.388 ± 0.030,0.304 ± 0.032,-0.084,5/5,0.414,0.418,0.003,0.418 / 0.456,0.362 / 0.351
+no_history,Random Forest,{'min_samples_leaf': 10} / {'min_samples_leaf': 10},0.309 ± 0.153,0.230 ± 0.112,-0.079,5/5,0.297,0.382,0.085,0.429 / 0.461,0.477 / 0.359
+no_history,MLP,{'alpha': 0.0001} / {'alpha': 0.0001},0.365 ± 0.111,0.284 ± 0.139,-0.081,5/5,0.442,0.418,-0.024,0.439 / 0.459,0.403 / 0.371
+no_history,Logistic Regression,{'C': 1.0} / {'C': 1.0},0.140 ± 0.051,0.051 ± 0.025,-0.089,5/5,0.324,0.16,-0.164,0.359 / 0.255,0.257 / 0.216
+with_balances,XGBoost,{'max_depth': 4} / {'max_depth': 4},0.388 ± 0.030,0.997 ± 0.003,0.609,0/5,0.414,1.0,0.585,0.418 / 0.996,0.362 / 0.995
+with_balances,Random Forest,{'min_samples_leaf': 10} / {'min_samples_leaf': 10},0.309 ± 0.153,0.998 ± 0.002,0.689,0/5,0.297,1.0,0.703,0.429 / 1.000,0.477 / 1.000
+with_balances,MLP,{'alpha': 0.0001} / {'alpha': 0.01},0.365 ± 0.111,0.905 ± 0.013,0.54,0/5,0.442,0.959,0.516,0.439 / 0.900,0.403 / 0.822
+with_balances,Logistic Regression,{'C': 1.0} / {'C': 1.0},0.140 ± 0.051,0.815 ± 0.029,0.675,0/5,0.324,0.916,0.592,0.359 / 0.852,0.257 / 0.763

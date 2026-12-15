@@ -16,7 +16,7 @@ Due: **2026-12-19 23:59 US time** (Brightspace) = 2026-12-20 in Taiwan, where th
 | 7 | Advanced: imbalance methods, threshold/cost, shuffled-vs-time CV experiment, learning curves: `src/imbalance.py`, `src/thresholds.py`, `src/cv_shuffle.py`, `src/learning_curves.py` | ✅ Done (2026-12-14) |
 | 8 | Final model + cost sensitivity, SHAP / permutation importance, case studies (TP/TN/FP/FN, largest FN), history-feature ablation: `src/final_model.py`, `src/ablation.py` | ✅ Done (2026-12-14) |
 | 9 | Stacking (last experiment) | ✅ Done (2026-12-15) |
-| 10 | PaySim as 3rd dataset, full version (user decision 2026-12-15): download, EDA, preprocessing + leakage check, step 6–9 experiments, balance-column demo: `src/eda_paysim.py`, `src/preprocess.py`, skill `leakage-check` (`check_paysim_leakage.py`) | 🔄 In progress |
+| 10 | PaySim as 3rd dataset, full version (user decision 2026-12-15): download, EDA, preprocessing + leakage check, step 6–9 experiments, balance-column demo: `src/eda_paysim.py`, `src/preprocess.py`, skill `leakage-check` (`check_paysim_leakage.py`) | ✅ Done |
 | 11 | Write report (2–4 pages) + AI usage statement | ⏳ Todo |
 
 ## Decision log
@@ -267,7 +267,7 @@ Findings:
 - Limitations / future work (user request): on Sparkov, 34% of the final model's FN are the card's **first** fraud (vs 9% of TP). The per-card history features only start to fire once a fraud burst is under way, so first-fraud detection is a limitation; future direction: features that do not need earlier fraud on the card (e.g. merchant- or device-level signals, population-level drift of the card's behaviour), or a separate model for the first transaction of an unusual pattern.
 - Put the LR splines / interaction table (fold 5: plain 0.618 → splines 0.846 → + category × numeric 0.945, XGBoost 0.980) in the Discussion, as evidence that LR's low Sparkov score is underfitting of a non-linear fraud pattern.
 
-## Step 10: PaySim (in progress)
+## Step 10: PaySim (done, 2026-12-15)
 
 Design decisions (2026-12-15; EDA `results/eda/paysim/`):
 - Data: Kaggle `ealaxi/paysim1`, 6,362,620 rows, 8,213 frauds (0.129%), `step` 1–743 = hours of a 30-day simulation. Download verified (rows, frauds).
@@ -280,8 +280,31 @@ Design decisions (2026-12-15; EDA `results/eda/paysim/`):
 - Same protocol as ULB/Sparkov (TimeSeriesSplit(5), val frauds per fold 1336/474/591/570/512, grid, caps as Sparkov: KNN 200k, SVM 50k, AdaBoost 300k, AE 300k). Note: the inner TimeSeriesSplit cuts on row counts, so a fold boundary can fall inside one step (an hour holds up to ~20k rows); features are unaffected (strictly earlier steps), but a fraud TRANSFER and its CASH_OUT in the same step can land on both sides. The outer train/test cut is on a whole step.
 - **Review cost C_a for PaySim = 18,000** (code review finding, fixed before any PaySim threshold result): C_a = 5 suits card amounts, but PaySim amounts are ~3,600× larger (median legit train amount 172,162 vs Sparkov 47.3), so C_a = 5 would make almost every alert worthwhile. PaySim keeps Sparkov's ratio C_a / median legit train amount (10.6%): every C_a (main 5 and the grids 1/5/20/50, 1/5/25) is multiplied by 3,600 (`thresholds.COST_SCALE`). ULB and Sparkov are unchanged (scale 1; threshold results re-run bit-identical).
 - Disclosure for the report: the split rule (80% of rows, not 80% of time) was chosen after looking at the volume and fraud rate over the whole month, test period included; the rule itself uses only row counts, no labels.
-- Plan: baselines (11) → thresholds → imbalance → learning curves → final model (if XGBoost is best or near-best by CV, as on the other datasets) → ablations (no destination history; + forbidden balance columns) → stacking.
+- **Baselines (step-6 protocol, `results/baselines/paysim/`)**, CV PR-AUC mean ± std → test PR-AUC (test no-skill = .0077; CV fold no-skill .0013–.0036, so CV and test PR-AUC are not comparable):
+
+| Model | CV | Test | | Model | CV | Test |
+|---|---|---|---|---|---|---|
+| **XGBoost** (depth 4) | **.388 ± .030** | .414 | | AdaBoost | .265 ± .096 | **.458** |
+| MLP | .365 ± .111 | .442 | | SVM (50k) | .264 ± .084 | .347 |
+| RF | .309 ± .153 | .297 | | KNN (200k) | .166 ± .084 | .301 |
+| Decision Tree | .251 ± .130 | .258 | | LR | .140 ± .051 | .324 |
+| Isolation Forest | .076 ± .021 | .256 | | NB | .028 ± .015 | .127 |
+| Autoencoder | .028 ± .017 | .017 | | | | |
+
+  - PaySim without the balance columns is **hard**: best CV .39 (XGBoost, also the most stable), vs .97 on Sparkov and .80 on ULB. XGBoost is again the best model by CV, so it is the final model (same rule as ULB/Sparkov).
+  - **Fold 4 collapse (temporal drift case)**: in CV fold 4 (steps 254–306) most models drop to PR-AUC .03–.17 (RF .037, DT .032, KNN .037), XGBoost keeps .348. Cause: in steps 304–305 (16–17h) there is a burst of legitimate TRANSFERs with very large amounts (median 4.28M vs 482k in other steps, 3.5k rows per step); fraud is large-amount, so these legit rows take the top scores (RF: ~1,700 of its 2,000 highest-scored fold-4 rows are FP from steps 304–305).
+  - Unsupervised detectors fail (AE .03 CV; IF .08), as on the other datasets: fraud here is not "unusual" in the feature space without balances.
+- **Thresholds (`results/thresholds/paysim/`, C_a = 18,000)**, XGBoost test: max-F1 (pooled OOF) F1 .418, savings .685; **cost_global** threshold .033 → 8,262 alerts (1.5%), TP 2605 / FP 5657 / FN 1653, recall .612, F1 .416, savings **.852**; amount-aware .896; oracle .918. As on ULB/Sparkov the cost rule beats max-F1 on savings; amount-aware is better again (post-hoc observation, as for ULB). Per-fold cost-optimal thresholds drift a lot (.021–.121 at C_a 18,000; test-optimal .009, i.e. lower than OOF, consistent with the higher test prevalence).
+- **Final model (`results/final_model/paysim/`)**: XGBoost depth 4, natural ratio, cost_global; refit = saved step-6 scores (max diff 0). Test PR-AUC .414, ROC-AUC .942, MCC .433. C_a sensitivity (3,600 / 18,000 / 72,000 / 180,000): cost_global ≥ max-F1 savings for 4/4 checked models at the first three, 3/4 at 180,000; XGBoost has the best cost_global savings except at 180,000 (RF).
+  - Importance: top SHAP on frauds = `hour` (2.74), `log_steps_since_dest_prev`, `log_amount`, `log_dest_amt_sum_24h`, `is_transfer`; permutation drop largest for `log_amount` (.34), `hour` (.26), `is_transfer` (.23). The 7 destination-history features hold 52% of mean |SHAP| on random test rows, 45% on frauds, 44% of gain.
+  - Cell profile: TP are large (median 945k, 48% ≥ 1M) and at night (53% in hours 0–7); **FN are small and daytime** (median 243k, 12% ≥ 1M, 5% at night) — the model learned "large + night", frauds that look like normal daytime transfers are missed. The 10 largest FN are all 10M TRANSFERs to new destinations in daytime. 99% of all cells have no earlier fraud to the same destination, so (unlike Sparkov's first-fraud-per-card) destination fraud history would not help.
+- **Stacking (`results/stacking/paysim/`)**: no gain in model selection: meta-CV .374 (xgb+mlp+ae) / .382 (xgb+mlp) vs XGBoost .393 (2/4 and 3/4 folds better). Test +.013 (.427 vs .414, destination-cluster CI [.011, .014]) but at the cost threshold fewer TP (1967 vs 2292) and lower savings (.783 vs .817). AE weight ≈ 0 (−.07). Conclusion as before: final model stays XGBoost. `results/stacking/stacking.png` now has 3 panels.
+- **Ablations (`results/ablation/paysim/`)**, change = variant − all features:
+  - `no_history` (drop the 7 destination features): CV lower in 5/5 folds for all 4 models (XGBoost −.084, RF −.079, MLP −.081, LR −.089). Test is mixed (XGBoost +.003, RF +.085, MLP −.024, LR −.164): CV (5 periods) is the decision basis, test is one shifted period.
+  - `with_balances` (add the forbidden balance columns): CV/test PR-AUC jump to ≈ 1.0 (XGBoost CV .997, test 1.000; RF 1.000; MLP .959; LR .916). This quantifies the leak: with them the task is trivial, which is why they are excluded.
+- **Imbalance (`results/imbalance/paysim/`)**: by CV, every method is worse than the natural ratio for all 4 models (XGBoost: weight −.022, under −.036, SMOTE −.049, ADASYN −.037). **But on test**, weighting/undersampling help XGBoost/MLP by ≈ +.10 (XGBoost class weight .528, MLP undersampling .560). Interpretation: test prevalence (0.77%) is 4× train (0.18%); methods that raise the fraud prior move scores towards the test regime. Methods were chosen on CV a priori, so natural ratio stays; report it as a CV-vs-test disagreement caused by prevalence shift (do not switch after seeing test).
+- **Learning curves (`results/learning_curves/paysim/`)**: `recent` (newest rows before validation) beats `random` from 10% upward for all 4 models, and the 25–50% most recent rows beat all the data (XGBoost recent 25% .483 vs 100% .428; MLP 50% .490 vs .417). Old data hurts → temporal drift; training on a recent window is a future direction (not used, chosen post hoc). 5% recent fails (only 54 frauds).
 
 ## Next step
 
-Finish step 10 (PaySim, plan above), then step 11: the report (2–4 pages + AI usage statement), using `Progress.md` sections "Step 6"–"Step 10" and "Report notes".
+Step 11: the report (2–4 pages + AI usage statement), using `Progress.md` sections "Step 6"–"Step 10" and "Report notes".

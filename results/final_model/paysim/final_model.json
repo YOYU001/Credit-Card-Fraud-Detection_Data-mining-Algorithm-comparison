@@ -1,0 +1,62 @@
+{
+  "model": "xgb",
+  "params": {
+    "max_depth": 4
+  },
+  "class_ratio": "natural (no resampling, no weights)",
+  "rule": "cost_global",
+  "c_a": 18000.0,
+  "threshold": 0.03303352743387222,
+  "threshold_amount_aware": 26421.204595486826,
+  "threshold_max_f1": 0.43454650044441223,
+  "refit_vs_step6_max_abs_diff": 0.0,
+  "test": {
+    "threshold": 0.03303352743387222,
+    "tp": 2605,
+    "fp": 5657,
+    "fn": 1653,
+    "tn": 542589,
+    "precision": 0.31529895908980876,
+    "recall": 0.6117895725692813,
+    "f1": 0.4161341853035144,
+    "mcc": 0.4333779268563282,
+    "accuracy": 0.9867693265569119,
+    "alerts": 8262,
+    "alert_rate": 0.014953737891490378,
+    "cost": 991406764.5400001,
+    "savings": 0.8520861249640607,
+    "pr_auc": 0.41442760451446153,
+    "roc_auc": 0.9420682811409051,
+    "prevalence": 0.007706731534975312
+  },
+  "test_max_f1_rule": {
+    "alerts": 3108,
+    "alert_rate": 0.0056252986403718345,
+    "tp": 1540,
+    "fp": 1568,
+    "fn": 2718,
+    "precision": 0.4954954954954955,
+    "recall": 0.361672146547675,
+    "f1": 0.4181373879989139,
+    "cost": 2108478875.1499996,
+    "savings": 0.6854234891169416
+  },
+  "test_pr_auc_for_permutation": 0.41442760451446153,
+  "history_group_share": {
+    "mean_abs_shap_random_test": 0.5175147085155206,
+    "mean_abs_shap_frauds": 0.4472137221794111,
+    "gain_share": 0.4432603475492331
+  },
+  "cells": {
+    "TP": 2605,
+    "FP": 5657,
+    "FN": 1653,
+    "TN": 542589
+  },
+  "sensitivity_checks": [
+    "C_a = 3600: cost_global \u2265 max-F1 savings for 4/4 models; amount-aware \u2265 cost_global for 4/4; ranking by cost_global savings: XGBoost > MLP > Logistic Regression > Random Forest; cost_global gap to test oracle: Logistic Regression 0.011, MLP 0.008, Random Forest 0.050, XGBoost 0.003",
+    "C_a = 18000: cost_global \u2265 max-F1 savings for 4/4 models; amount-aware \u2265 cost_global for 4/4; ranking by cost_global savings: XGBoost > MLP > Random Forest > Logistic Regression; cost_global gap to test oracle: Logistic Regression 0.093, MLP 0.090, Random Forest 0.054, XGBoost 0.066",
+    "C_a = 72000: cost_global \u2265 max-F1 savings for 4/4 models; amount-aware \u2265 cost_global for 4/4; ranking by cost_global savings: XGBoost > Random Forest > MLP > Logistic Regression; cost_global gap to test oracle: Logistic Regression 0.094, MLP 0.073, Random Forest 0.012, XGBoost 0.040",
+    "C_a = 180000: cost_global \u2265 max-F1 savings for 3/4 models; amount-aware \u2265 cost_global for 4/4; ranking by cost_global savings: Random Forest > XGBoost > MLP > Logistic Regression; cost_global gap to test oracle: Logistic Regression 0.077, MLP 0.070, Random Forest 0.003, XGBoost 0.030"
+  ]
+}

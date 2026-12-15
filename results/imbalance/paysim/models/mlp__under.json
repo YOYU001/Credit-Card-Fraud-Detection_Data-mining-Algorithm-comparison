@@ -1,0 +1,164 @@
+{
+  "model": "mlp",
+  "label": "MLP",
+  "method": "under",
+  "dataset": "paysim",
+  "protocol": {
+    "model": "mlp",
+    "method": "under",
+    "params": {
+      "alpha": 0.0001
+    },
+    "ratio": 0.1,
+    "seed": 42,
+    "estimator": "Pipeline(steps=[('scale', StandardScaler()),\n                ('sampler',\n                 RandomUnderSampler(random_state=42, sampling_strategy=0.1)),\n                ('model',\n                 MLPClassifier(batch_size=1024, hidden_layer_sizes=(64, 32),\n                               max_iter=30, random_state=42))])",
+    "features": [
+      "log_amount",
+      "is_transfer",
+      "hour",
+      "hour_sin",
+      "hour_cos",
+      "dest_is_new",
+      "log_dest_n_past",
+      "dest_n_24h",
+      "log_dest_amt_sum_24h",
+      "log_dest_mean_amt_past",
+      "log_amt_to_dest_mean",
+      "log_steps_since_dest_prev"
+    ],
+    "data_sha1": "32d41a2c4cc5ef007ae3293f97424cd56aa6748c",
+    "threshold_rule": "max_f1_pooled_oof",
+    "folds": [
+      [
+        369655,
+        369655,
+        739305
+      ],
+      [
+        739305,
+        739305,
+        1108955
+      ],
+      [
+        1108955,
+        1108955,
+        1478605
+      ],
+      [
+        1478605,
+        1478605,
+        1848255
+      ],
+      [
+        1848255,
+        1848255,
+        2217905
+      ]
+    ]
+  },
+  "params": {
+    "alpha": 0.0001
+  },
+  "cv_pr_auc_mean": 0.2888315857295126,
+  "cv_pr_auc_std": 0.15613829276780244,
+  "folds": [
+    {
+      "fold": 1,
+      "pr_auc": 0.08569576086137175,
+      "roc_auc": 0.9157131132154583,
+      "prevalence": 0.003614229676721223,
+      "train_pr_auc": 0.061453804330434895,
+      "fit_rows": 369655,
+      "fit_s": 0.31618213653564453,
+      "convergence_warnings": 1,
+      "other_warnings": [],
+      "n_iter": 30
+    },
+    {
+      "fold": 2,
+      "pr_auc": 0.42108420568396987,
+      "roc_auc": 0.9376053692250568,
+      "prevalence": 0.0012822940619504938,
+      "train_pr_auc": 0.3568641558118192,
+      "fit_rows": 739305,
+      "fit_s": 1.0554234981536865,
+      "convergence_warnings": 1,
+      "other_warnings": [],
+      "n_iter": 30
+    },
+    {
+      "fold": 3,
+      "pr_auc": 0.39645554252651066,
+      "roc_auc": 0.9283552367777219,
+      "prevalence": 0.001598809684837008,
+      "train_pr_auc": 0.41796189444467136,
+      "fit_rows": 1108955,
+      "fit_s": 1.3948042392730713,
+      "convergence_warnings": 1,
+      "other_warnings": [],
+      "n_iter": 30
+    },
+    {
+      "fold": 4,
+      "pr_auc": 0.15534411821805388,
+      "roc_auc": 0.942373407372338,
+      "prevalence": 0.0015419991884214799,
+      "train_pr_auc": 0.40925504142145575,
+      "fit_rows": 1478605,
+      "fit_s": 1.7271828651428223,
+      "convergence_warnings": 1,
+      "other_warnings": [],
+      "n_iter": 30
+    },
+    {
+      "fold": 5,
+      "pr_auc": 0.3855783013576568,
+      "roc_auc": 0.9387744561527465,
+      "prevalence": 0.001385094007845259,
+      "train_pr_auc": 0.4028132273961445,
+      "fit_rows": 1848255,
+      "fit_s": 2.0114943981170654,
+      "convergence_warnings": 1,
+      "other_warnings": [],
+      "n_iter": 30
+    }
+  ],
+  "oof": {
+    "pr_auc": 0.16122588047932565,
+    "roc_auc": 0.9368697373817707,
+    "prevalence": 0.0018844853239550925,
+    "threshold": 0.8750567436218262,
+    "tp": 913,
+    "fp": 2533,
+    "fn": 2570,
+    "tn": 1842234,
+    "precision": 0.2649448636099826,
+    "recall": 0.26213034740166524,
+    "f1": 0.26353009092221097,
+    "mcc": 0.26215079440432226,
+    "accuracy": 0.9972390098742053
+  },
+  "refit": {
+    "fit_rows": 2217905,
+    "fit_s": 2.6313846111297607,
+    "train_pr_auc": 0.38685483389990544,
+    "convergence_warnings": 1,
+    "other_warnings": [],
+    "n_iter": 30
+  },
+  "test": {
+    "pr_auc": 0.5596305917959165,
+    "roc_auc": 0.9429973131256641,
+    "prevalence": 0.007706731534975312,
+    "threshold": 0.8750567436218262,
+    "tp": 1874,
+    "fp": 862,
+    "fn": 2384,
+    "tn": 547384,
+    "precision": 0.6849415204678363,
+    "recall": 0.4401127289807421,
+    "f1": 0.5358879039176437,
+    "mcc": 0.5463267168543866,
+    "accuracy": 0.9941249294122757
+  }
+}

@@ -1,0 +1,34 @@
+model,C_a,rule,alerts,recall,precision,savings,oracle_savings
+Logistic Regression,3600.0,cost_global,62978,0.74,0.05,0.89,0.901
+Logistic Regression,18000.0,cost_global,9694,0.469,0.206,0.692,0.785
+Logistic Regression,90000.0,cost_global,4139,0.354,0.364,0.514,0.595
+Naive Bayes,3600.0,cost_global,31661,0.642,0.086,0.864,0.891
+Naive Bayes,18000.0,cost_global,12630,0.456,0.154,0.752,0.801
+Naive Bayes,90000.0,cost_global,3823,0.196,0.219,0.498,0.618
+KNN,3600.0,cost_global,4976,0.406,0.348,0.727,0.727
+KNN,18000.0,cost_global,4964,0.406,0.348,0.716,0.716
+KNN,90000.0,cost_global,2758,0.33,0.51,0.626,0.663
+Decision Tree,3600.0,cost_global,28516,0.788,0.118,0.943,0.948
+Decision Tree,18000.0,cost_global,4724,0.461,0.415,0.793,0.884
+Decision Tree,90000.0,cost_global,4724,0.461,0.415,0.742,0.753
+SVM (RBF),3600.0,cost_global,5180,0.438,0.36,0.73,0.821
+SVM (RBF),18000.0,cost_global,4041,0.399,0.42,0.672,0.739
+SVM (RBF),90000.0,cost_global,2933,0.353,0.513,0.589,0.664
+Random Forest,3600.0,cost_global,16979,0.665,0.167,0.882,0.932
+Random Forest,18000.0,cost_global,5759,0.501,0.371,0.81,0.863
+Random Forest,90000.0,cost_global,5180,0.476,0.391,0.747,0.755
+AdaBoost,3600.0,cost_global,35203,0.825,0.1,0.949,0.957
+AdaBoost,18000.0,cost_global,9581,0.612,0.272,0.886,0.901
+AdaBoost,90000.0,cost_global,2561,0.396,0.658,0.64,0.796
+XGBoost,3600.0,cost_global,20085,0.807,0.171,0.961,0.964
+XGBoost,18000.0,cost_global,8262,0.612,0.315,0.852,0.918
+XGBoost,90000.0,cost_global,4959,0.495,0.425,0.75,0.772
+MLP,3600.0,cost_global,19975,0.804,0.171,0.957,0.966
+MLP,18000.0,cost_global,5532,0.537,0.413,0.827,0.917
+MLP,90000.0,cost_global,3924,0.44,0.478,0.709,0.805
+Isolation Forest,3600.0,cost_global,59217,0.791,0.057,0.909,0.916
+Isolation Forest,18000.0,cost_global,10903,0.481,0.188,0.706,0.805
+Isolation Forest,90000.0,cost_global,3005,0.281,0.398,0.441,0.591
+Autoencoder,3600.0,cost_global,150973,0.341,0.01,0.362,0.709
+Autoencoder,18000.0,cost_global,331,0.006,0.073,0.012,0.262
+Autoencoder,90000.0,cost_global,74,0.002,0.122,-0.001,0.16

@@ -3,10 +3,10 @@
 Final model (fixed BEFORE looking at any case): XGBoost with the step-6 best
 hyperparameters, natural class ratio (no resampling / weights), refit on the whole train
 period exactly as in step 6, with the cost-minimising global threshold at review cost
-C_a = 5 chosen on the out-of-fold (OOF) scores (step-7b rule `cost_global`).
+C_a = 5 (x thresholds.COST_SCALE per dataset) chosen on the out-of-fold (OOF) scores (step-7b rule `cost_global`).
 Why (a-priori / validation-based reasons): XGBoost has the best or near-best CV PR-AUC on
 both datasets; step 7a found no large CV gain from imbalance handling; a cost threshold
-optimises the business objective directly, with C_a = 5 an assumption fixed in advance.
+optimises the business objective directly, with C_a = 5 (scaled per dataset) an assumption fixed in advance.
 Disclosure: the step-7b rule comparison was scored on test, so it is a post-hoc confirmation
 of this choice, not the basis for it; the threshold VALUE comes from OOF scores only.
 `oracle` is the best single SCORE threshold on test: an upper bound for score-threshold
@@ -481,7 +481,7 @@ def run(ds_name: str) -> None:
         md_table(imp.head(20).round(4)), "",
     ]
     text += ["`oracle` = best single score threshold on test (reference only; an upper bound for score-threshold "
-             "rules, not for the amount-aware rule). Rule choice: a-priori (cost objective, C_a = 5 assumed); "
+             f"rules, not for the amount-aware rule). Rule choice: a-priori (cost objective, C_a = {C_A_MAIN:g} assumed); "
              "the step-7b test comparison only confirms it post hoc.", ""]
     if hist_share:
         what = "8 per-card" if ds_name == "sparkov" else "7 destination-account"

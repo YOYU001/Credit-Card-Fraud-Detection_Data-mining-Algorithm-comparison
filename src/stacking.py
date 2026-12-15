@@ -23,7 +23,7 @@ applied to the meta-model refit on folds 1-5. The meta-CV score is a model-selec
 the same folds, and so were the base models' hyper-parameters in step 6.
 
 Usage: python src/stacking.py --dataset ulb|sparkov|paysim   ->  results/stacking/<ds>/
-       python src/stacking.py --figure                 ->  results/stacking/stacking.png (needs both runs)
+       python src/stacking.py --figure                 ->  results/stacking/stacking.png (every dataset with results)
 """
 from __future__ import annotations
 

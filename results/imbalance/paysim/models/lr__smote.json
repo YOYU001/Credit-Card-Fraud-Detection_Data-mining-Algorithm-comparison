@@ -1,0 +1,164 @@
+{
+  "model": "lr",
+  "label": "Logistic Regression",
+  "method": "smote",
+  "dataset": "paysim",
+  "protocol": {
+    "model": "lr",
+    "method": "smote",
+    "params": {
+      "C": 1.0
+    },
+    "ratio": 0.1,
+    "seed": 42,
+    "estimator": "Pipeline(steps=[('scale', StandardScaler()),\n                ('sampler', SMOTE(random_state=42, sampling_strategy=0.1)),\n                ('model', LogisticRegression(max_iter=2000))])",
+    "features": [
+      "log_amount",
+      "is_transfer",
+      "hour",
+      "hour_sin",
+      "hour_cos",
+      "dest_is_new",
+      "log_dest_n_past",
+      "dest_n_24h",
+      "log_dest_amt_sum_24h",
+      "log_dest_mean_amt_past",
+      "log_amt_to_dest_mean",
+      "log_steps_since_dest_prev"
+    ],
+    "data_sha1": "32d41a2c4cc5ef007ae3293f97424cd56aa6748c",
+    "threshold_rule": "max_f1_pooled_oof",
+    "folds": [
+      [
+        369655,
+        369655,
+        739305
+      ],
+      [
+        739305,
+        739305,
+        1108955
+      ],
+      [
+        1108955,
+        1108955,
+        1478605
+      ],
+      [
+        1478605,
+        1478605,
+        1848255
+      ],
+      [
+        1848255,
+        1848255,
+        2217905
+      ]
+    ]
+  },
+  "params": {
+    "C": 1.0
+  },
+  "cv_pr_auc_mean": 0.08951303302665563,
+  "cv_pr_auc_std": 0.03642177361249397,
+  "folds": [
+    {
+      "fold": 1,
+      "pr_auc": 0.037822472217172276,
+      "roc_auc": 0.8625055953705083,
+      "prevalence": 0.003614229676721223,
+      "train_pr_auc": 0.02780906555823847,
+      "fit_rows": 369655,
+      "fit_s": 0.8285589218139648,
+      "convergence_warnings": 0,
+      "other_warnings": [],
+      "n_iter": 26
+    },
+    {
+      "fold": 2,
+      "pr_auc": 0.12573940167724235,
+      "roc_auc": 0.886957171194529,
+      "prevalence": 0.0012822940619504938,
+      "train_pr_auc": 0.0818178977784537,
+      "fit_rows": 739305,
+      "fit_s": 1.8917760848999023,
+      "convergence_warnings": 0,
+      "other_warnings": [],
+      "n_iter": 33
+    },
+    {
+      "fold": 3,
+      "pr_auc": 0.11102218434665616,
+      "roc_auc": 0.8660101939689127,
+      "prevalence": 0.001598809684837008,
+      "train_pr_auc": 0.09405982556667854,
+      "fit_rows": 1108955,
+      "fit_s": 2.4736194610595703,
+      "convergence_warnings": 0,
+      "other_warnings": [],
+      "n_iter": 28
+    },
+    {
+      "fold": 4,
+      "pr_auc": 0.06598440615101737,
+      "roc_auc": 0.8939193423571935,
+      "prevalence": 0.0015419991884214799,
+      "train_pr_auc": 0.10330654683251145,
+      "fit_rows": 1478605,
+      "fit_s": 3.0089714527130127,
+      "convergence_warnings": 0,
+      "other_warnings": [],
+      "n_iter": 23
+    },
+    {
+      "fold": 5,
+      "pr_auc": 0.10699670074119001,
+      "roc_auc": 0.8658890992325363,
+      "prevalence": 0.001385094007845259,
+      "train_pr_auc": 0.13615364358153165,
+      "fit_rows": 1848255,
+      "fit_s": 3.712172508239746,
+      "convergence_warnings": 0,
+      "other_warnings": [],
+      "n_iter": 23
+    }
+  ],
+  "oof": {
+    "pr_auc": 0.05801888607793501,
+    "roc_auc": 0.8828958304485272,
+    "prevalence": 0.0018844853239550925,
+    "threshold": 0.7951917052268982,
+    "tp": 589,
+    "fp": 4063,
+    "fn": 2894,
+    "tn": 1840704,
+    "precision": 0.1266122098022356,
+    "recall": 0.16910709158771176,
+    "f1": 0.14480639213275967,
+    "mcc": 0.14446510418235434,
+    "accuracy": 0.9962358988232112
+  },
+  "refit": {
+    "fit_rows": 2217905,
+    "fit_s": 4.084890604019165,
+    "train_pr_auc": 0.1083255852227816,
+    "convergence_warnings": 0,
+    "other_warnings": [],
+    "n_iter": 23
+  },
+  "test": {
+    "pr_auc": 0.3060621800486568,
+    "roc_auc": 0.8935271506543965,
+    "prevalence": 0.007706731534975312,
+    "threshold": 0.7951917052268982,
+    "tp": 1039,
+    "fp": 805,
+    "fn": 3219,
+    "tn": 547441,
+    "precision": 0.5634490238611713,
+    "recall": 0.2440112728980742,
+    "f1": 0.3405440839069157,
+    "mcc": 0.36775365977731095,
+    "accuracy": 0.9927167948105353
+  }
+}

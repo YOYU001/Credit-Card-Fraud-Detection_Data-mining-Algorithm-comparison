@@ -1,0 +1,164 @@
+{
+  "model": "mlp",
+  "label": "MLP",
+  "method": "weight",
+  "dataset": "paysim",
+  "protocol": {
+    "model": "mlp",
+    "method": "weight",
+    "params": {
+      "alpha": 0.0001
+    },
+    "ratio": 0.1,
+    "seed": 42,
+    "estimator": "BalancedWeight(estimator=Pipeline(steps=[('scale', StandardScaler()),\n                                         ('model',\n                                          MLPClassifier(batch_size=1024,\n                                                        hidden_layer_sizes=(64,\n                                                                            32),\n                                                        max_iter=30,\n                                                        random_state=42))]))",
+    "features": [
+      "log_amount",
+      "is_transfer",
+      "hour",
+      "hour_sin",
+      "hour_cos",
+      "dest_is_new",
+      "log_dest_n_past",
+      "dest_n_24h",
+      "log_dest_amt_sum_24h",
+      "log_dest_mean_amt_past",
+      "log_amt_to_dest_mean",
+      "log_steps_since_dest_prev"
+    ],
+    "data_sha1": "32d41a2c4cc5ef007ae3293f97424cd56aa6748c",
+    "threshold_rule": "max_f1_pooled_oof",
+    "folds": [
+      [
+        369655,
+        369655,
+        739305
+      ],
+      [
+        739305,
+        739305,
+        1108955
+      ],
+      [
+        1108955,
+        1108955,
+        1478605
+      ],
+      [
+        1478605,
+        1478605,
+        1848255
+      ],
+      [
+        1848255,
+        1848255,
+        2217905
+      ]
+    ]
+  },
+  "params": {
+    "alpha": 0.0001
+  },
+  "cv_pr_auc_mean": 0.32768689066910694,
+  "cv_pr_auc_std": 0.12824761782870644,
+  "folds": [
+    {
+      "fold": 1,
+      "pr_auc": 0.31727350040393565,
+      "roc_auc": 0.9337216647413482,
+      "prevalence": 0.003614229676721223,
+      "train_pr_auc": 0.2897307488030836,
+      "fit_rows": 369655,
+      "fit_s": 41.782262563705444,
+      "convergence_warnings": 1,
+      "other_warnings": [],
+      "n_iter": 30
+    },
+    {
+      "fold": 2,
+      "pr_auc": 0.3826486448101475,
+      "roc_auc": 0.9303338297747641,
+      "prevalence": 0.0012822940619504938,
+      "train_pr_auc": 0.4160134719951272,
+      "fit_rows": 739305,
+      "fit_s": 84.38633036613464,
+      "convergence_warnings": 1,
+      "other_warnings": [],
+      "n_iter": 30
+    },
+    {
+      "fold": 3,
+      "pr_auc": 0.3648864489448988,
+      "roc_auc": 0.9252647799301567,
+      "prevalence": 0.001598809684837008,
+      "train_pr_auc": 0.43117254825413603,
+      "fit_rows": 1108955,
+      "fit_s": 133.70752048492432,
+      "convergence_warnings": 1,
+      "other_warnings": [],
+      "n_iter": 30
+    },
+    {
+      "fold": 4,
+      "pr_auc": 0.11661392214037462,
+      "roc_auc": 0.9391568366293429,
+      "prevalence": 0.0015419991884214799,
+      "train_pr_auc": 0.41847668159438195,
+      "fit_rows": 1478605,
+      "fit_s": 180.52737855911255,
+      "convergence_warnings": 1,
+      "other_warnings": [],
+      "n_iter": 30
+    },
+    {
+      "fold": 5,
+      "pr_auc": 0.457011937046178,
+      "roc_auc": 0.9407963329643995,
+      "prevalence": 0.001385094007845259,
+      "train_pr_auc": 0.43476128020324833,
+      "fit_rows": 1848255,
+      "fit_s": 232.81009674072266,
+      "convergence_warnings": 1,
+      "other_warnings": [],
+      "n_iter": 30
+    }
+  ],
+  "oof": {
+    "pr_auc": 0.19474827426013805,
+    "roc_auc": 0.9344651270779035,
+    "prevalence": 0.0018844853239550925,
+    "threshold": 0.9938018918037415,
+    "tp": 1113,
+    "fp": 2870,
+    "fn": 2370,
+    "tn": 1841897,
+    "precision": 0.27943760984182775,
+    "recall": 0.3195521102497847,
+    "f1": 0.2981516206804179,
+    "mcc": 0.29740796358293053,
+    "accuracy": 0.9971648857026917
+  },
+  "refit": {
+    "fit_rows": 2217905,
+    "fit_s": 131.52399826049805,
+    "train_pr_auc": 0.42139619134380524,
+    "convergence_warnings": 1,
+    "other_warnings": [],
+    "n_iter": 30
+  },
+  "test": {
+    "pr_auc": 0.5407156906272477,
+    "roc_auc": 0.9447640158781478,
+    "prevalence": 0.007706731534975312,
+    "threshold": 0.9938018918037415,
+    "tp": 1611,
+    "fp": 630,
+    "fn": 2647,
+    "tn": 547616,
+    "precision": 0.7188755020080321,
+    "recall": 0.3783466416157821,
+    "f1": 0.4957685797815049,
+    "mcc": 0.5189832146975507,
+    "accuracy": 0.9940688212212039
+  }
+}
