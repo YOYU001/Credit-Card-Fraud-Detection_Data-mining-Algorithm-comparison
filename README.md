@@ -10,7 +10,7 @@ Fraud is rare (under 1% of transactions), so predicting "not fraud" for everythi
 
 | | ULB (real, PCA-anonymized) | Sparkov (simulated cards) | PaySim (simulated mobile money) |
 |---|---|---|---|
-| Best model (by time-ordered CV) | XGBoost | XGBoost | XGBoost |
+| Best model (by time-ordered cross-validation, CV) | XGBoost | XGBoost | XGBoost |
 | Test PR-AUC (random guess) | .778 (.0013) | .968 (.0039) | .414 (.0077) |
 | Frauds caught / false alarms / missed | 68 / 9 / 29 | 2,098 / 1,651 / 47 | 2,605 / 5,657 / 1,653 |
 | Money saved (cost-based threshold) | 71.2% | 97.5% | 85.2% |
