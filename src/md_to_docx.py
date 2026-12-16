@@ -1,0 +1,214 @@
+"""Convert the report Markdown draft to a Word file (python-docx; no pandoc needed).
+
+Handles the subset of Markdown the report uses: # / ## / ### headings, paragraphs,
+bullet lists (2-space nesting), numbered lists, pipe tables, images, block quotes,
+**bold**, `code`, [links](url), and '---' rules (skipped). Image paths are resolved
+relative to the Markdown file.
+
+Usage (repo root):
+  python src/md_to_docx.py report/report_draft_zh.md report/report_draft_zh.docx [--font-cjk "Microsoft JhengHei"]
+"""
+from __future__ import annotations
+
+import argparse
+import re
+from pathlib import Path
+
+from docx import Document
+from docx.enum.table import WD_TABLE_ALIGNMENT
+from docx.enum.text import WD_ALIGN_PARAGRAPH
+from docx.oxml import OxmlElement
+from docx.oxml.ns import qn
+from docx.opc.constants import RELATIONSHIP_TYPE
+from docx.shared import Inches, Pt, RGBColor
+
+CONTENT_WIDTH_IN = 6.5  # US Letter, 1-inch margins
+INLINE = re.compile(r"(\*\*.+?\*\*|`[^`]+`|\[[^\]]+\]\([^)]+\))")
+
+
+def set_fonts(run_or_style, latin: str, cjk: str) -> None:
+    el = run_or_style.element if hasattr(run_or_style, "element") else run_or_style._element
+    rpr = el.get_or_add_rPr()
+    rfonts = rpr.find(qn("w:rFonts"))
+    if rfonts is None:
+        rfonts = OxmlElement("w:rFonts")
+        rpr.insert(0, rfonts)
+    for attr in ("w:ascii", "w:hAnsi", "w:cs"):
+        rfonts.set(qn(attr), latin)
+    rfonts.set(qn("w:eastAsia"), cjk)
+
+
+def add_hyperlink(par, text: str, url: str, size: Pt | None) -> None:
+    r_id = par.part.relate_to(url, RELATIONSHIP_TYPE.HYPERLINK, is_external=True)
+    link = OxmlElement("w:hyperlink")
+    link.set(qn("r:id"), r_id)
+    run = OxmlElement("w:r")
+    rpr = OxmlElement("w:rPr")
+    color = OxmlElement("w:color")
+    color.set(qn("w:val"), "1F5FBF")
+    u = OxmlElement("w:u")
+    u.set(qn("w:val"), "single")
+    rpr.extend([color, u])
+    if size is not None:
+        sz = OxmlElement("w:sz")
+        sz.set(qn("w:val"), str(int(size.pt * 2)))
+        rpr.append(sz)
+    run.append(rpr)
+    t = OxmlElement("w:t")
+    t.text = text
+    t.set(qn("xml:space"), "preserve")
+    run.append(t)
+    link.append(run)
+    par._p.append(link)
+
+
+def add_inline(par, text: str, size: Pt | None = None, bold_all: bool = False, italic: bool = False) -> None:
+    text = text.replace("\\*", "*")
+    for part in INLINE.split(text):
+        if not part:
+            continue
+        if part.startswith("**") and part.endswith("**"):
+            run = par.add_run(part[2:-2])
+            run.bold = True
+        elif part.startswith("`") and part.endswith("`"):
+            run = par.add_run(part[1:-1])
+            run.font.name = "Consolas"
+        elif part.startswith("["):
+            m = re.match(r"\[([^\]]+)\]\(([^)]+)\)", part)
+            add_hyperlink(par, m.group(1), m.group(2), size)
+            continue
+        else:
+            run = par.add_run(part)
+            run.bold = bold_all or None
+        run.italic = italic or None
+        if size is not None:
+            run.font.size = size
+
+
+def shade(cell, hex_fill: str) -> None:
+    tcpr = cell._tc.get_or_add_tcPr()
+    shd = OxmlElement("w:shd")
+    shd.set(qn("w:val"), "clear")
+    shd.set(qn("w:color"), "auto")
+    shd.set(qn("w:fill"), hex_fill)
+    tcpr.append(shd)
+
+
+def add_table(doc, rows: list[list[str]]) -> None:
+    header, body = rows[0], rows[2:]  # rows[1] is the --- separator
+    ncol = len(header)
+    size = Pt(8) if ncol >= 8 else Pt(9)
+    table = doc.add_table(rows=1 + len(body), cols=ncol)
+    table.style = "Table Grid"
+    table.alignment = WD_TABLE_ALIGNMENT.CENTER
+    for r, cells in enumerate([header] + body):
+        for c in range(ncol):
+            cell = table.cell(r, c)
+            par = cell.paragraphs[0]
+            par.paragraph_format.space_after = Pt(0)
+            par.paragraph_format.line_spacing = 1.0
+            add_inline(par, cells[c] if c < len(cells) else "", size=size, bold_all=(r == 0))
+            if r == 0:
+                shade(cell, "E8EEF7")
+    doc.add_paragraph().paragraph_format.space_after = Pt(2)
+
+
+def split_row(line: str) -> list[str]:
+    return [c.strip() for c in line.strip().strip("|").split("|")]
+
+
+def convert(md_path: Path, out: Path, latin: str, cjk: str) -> None:
+    doc = Document()
+    sec = doc.sections[0]
+    sec.page_width, sec.page_height = Inches(8.5), Inches(11)
+    for side in ("left_margin", "right_margin", "top_margin", "bottom_margin"):
+        setattr(sec, side, Inches(1))
+    normal = doc.styles["Normal"]
+    normal.font.size = Pt(11)
+    set_fonts(normal, latin, cjk)
+    normal.paragraph_format.space_after = Pt(4)
+    normal.paragraph_format.line_spacing = 1.15
+    for name, sz in [("Title", 18), ("Heading 1", 14), ("Heading 2", 12), ("List Bullet", 11),
+                     ("List Bullet 2", 11), ("List Bullet 3", 11)]:
+        st = doc.styles[name]
+        st.font.size = Pt(sz)
+        set_fonts(st, latin, cjk)
+        if name.startswith(("Title", "Heading")):
+            st.font.color.rgb = RGBColor(0x1A, 0x1A, 0x1A)
+            st.font.bold = True
+            st.paragraph_format.space_before = Pt(12 if name != "Title" else 0)
+            st.paragraph_format.space_after = Pt(6)
+            st.paragraph_format.keep_with_next = True
+
+    lines = md_path.read_text(encoding="utf-8").splitlines()
+    i = 0
+    while i < len(lines):
+        line = lines[i]
+        s = line.strip()
+        if not s or s == "---":
+            i += 1
+            continue
+        if s.startswith("|"):
+            rows = []
+            while i < len(lines) and lines[i].strip().startswith("|"):
+                rows.append(split_row(lines[i]))
+                i += 1
+            add_table(doc, rows)
+            continue
+        m = re.match(r"!\[[^\]]*\]\(([^)]+)\)", s)
+        if m:
+            par = doc.add_paragraph()
+            par.alignment = WD_ALIGN_PARAGRAPH.CENTER
+            par.add_run().add_picture(str((md_path.parent / m.group(1)).resolve()), width=Inches(CONTENT_WIDTH_IN))
+            i += 1
+            continue
+        if s.startswith("#"):
+            level = len(s) - len(s.lstrip("#"))
+            text = s[level:].strip()
+            if level == 1:
+                doc.add_paragraph(text, style="Title")
+            else:
+                h = doc.add_paragraph(style="Heading 1" if level == 2 else "Heading 2")
+                add_inline(h, text)
+            i += 1
+            continue
+        if s.startswith(">"):
+            par = doc.add_paragraph()
+            par.paragraph_format.left_indent = Inches(0.3)
+            add_inline(par, s.lstrip("> ").strip(), size=Pt(9.5), italic=True)
+            i += 1
+            continue
+        indent = (len(line) - len(line.lstrip(" "))) // 2
+        mb = re.match(r"\s*[-*] (.*)", line)
+        mn = re.match(r"\s*(\d+)\. (.*)", line)
+        if mb:
+            style = ["List Bullet", "List Bullet 2", "List Bullet 3"][min(indent, 2)]
+            add_inline(doc.add_paragraph(style=style), mb.group(1))
+        elif mn:
+            par = doc.add_paragraph()
+            par.paragraph_format.left_indent = Inches(0.3 + 0.3 * indent)
+            par.paragraph_format.first_line_indent = Inches(-0.25)
+            add_inline(par, f"{mn.group(1)}. {mn.group(2)}")
+        else:
+            par = doc.add_paragraph()
+            if indent:
+                par.paragraph_format.left_indent = Inches(0.3 * indent)
+            add_inline(par, s)
+        i += 1
+    out.parent.mkdir(parents=True, exist_ok=True)
+    doc.save(out)
+    print(f"written {out}")
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("md", type=Path)
+    ap.add_argument("out", type=Path)
+    ap.add_argument("--font-latin", default="Calibri")
+    ap.add_argument("--font-cjk", default="Microsoft JhengHei")
+    args = ap.parse_args()
+    convert(args.md, args.out, args.font_latin, args.font_cjk)
+
+
+if __name__ == "__main__":
+    main()
