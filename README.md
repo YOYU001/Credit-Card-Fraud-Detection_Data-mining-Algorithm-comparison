@@ -2,7 +2,7 @@
 
 Final project for **ECE 50836 Introduction to Data Mining** (Purdue University, Fall 2026).
 
-📄 **[Full report (PDF, English)](report/report_full_en.pdf)**: every experiment, table and figure, with the complete evaluation protocol.
+📄 **Full report (PDF): [English](report/report_full_en.pdf) · [中文 (Traditional Chinese)](report/report_full_zh.pdf)**: every experiment, table and figure, with the complete evaluation protocol.
 
 Fraud is rare (under 1% of transactions), so predicting "not fraud" for everything already gives over 99% accuracy while catching nothing. This project compares **11 algorithms** on **3 public datasets** with a **time-ordered, leakage-free evaluation protocol**. It also tests which techniques actually help with the three hard parts of fraud data: class imbalance, data that drifts over time, and limited feature information.
 

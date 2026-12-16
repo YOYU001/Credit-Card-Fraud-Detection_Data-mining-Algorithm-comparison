@@ -310,4 +310,4 @@ Design decisions (2026-12-15; EDA `results/eda/paysim/`):
 
 ## Next step
 
-Submit the 4-page report (`report/report_short_en.pdf` or `.docx`, renamed `project.pdf` / `project.docx`) on Brightspace by 2026-12-19 23:59 (US time). Before submitting: the author confirms the AI usage statement and the name on the title line.
+Submit the 4-page report (`report/report_short_en.pdf` or `.docx`, saved locally as `report/Final_project.pdf` / `report/Final_project.docx`) on Brightspace by 2026-12-19 23:59 (US time). AI usage statement and name confirmed by the author (2026-12-16).

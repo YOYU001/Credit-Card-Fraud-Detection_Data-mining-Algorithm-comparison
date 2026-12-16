@@ -20,6 +20,7 @@ __pycache__/
 .venv/
 logs/
 
-# Reports: only the full English PDF is published; drafts, Word files and sources stay local
+# Reports: only the full English and Chinese PDFs are published; drafts, Word files and sources stay local
 report/*
 !report/report_full_en.pdf
+!report/report_full_zh.pdf
