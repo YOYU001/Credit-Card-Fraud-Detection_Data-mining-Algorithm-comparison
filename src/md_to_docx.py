@@ -2,7 +2,10 @@
 
 Handles the subset of Markdown the report uses: # / ## / ### headings, paragraphs,
 bullet lists (2-space nesting), numbered lists, pipe tables, images, block quotes,
-**bold**, `code`, [links](url), and '---' rules (skipped). Image paths are resolved
+**bold**, `code`, [links](url), and '---' rules (skipped). Extras: a line
+`<!-- pagebreak -->` makes the next heading start a new page; `![alt](img.png){width=4.5}` sets the image
+width in inches (default: full text width); table columns get widths in
+proportion to their longest cell. Image paths are resolved
 relative to the Markdown file.
 
 Usage (repo root):
@@ -101,9 +104,14 @@ def add_table(doc, rows: list[list[str]]) -> None:
     table = doc.add_table(rows=1 + len(body), cols=ncol)
     table.style = "Table Grid"
     table.alignment = WD_TABLE_ALIGNMENT.CENTER
+    table.autofit = False
+    weight = [max(4, min(36, max(len(re.sub(r"\]\([^)]+\)|[*`\[]", "", row[c] if c < len(row) else ""))
+                                 for row in [header] + body))) for c in range(ncol)]
+    widths = [Inches(CONTENT_WIDTH_IN * w / sum(weight)) for w in weight]
     for r, cells in enumerate([header] + body):
         for c in range(ncol):
             cell = table.cell(r, c)
+            cell.width = widths[c]
             par = cell.paragraphs[0]
             par.paragraph_format.space_after = Pt(0)
             par.paragraph_format.line_spacing = 1.0
@@ -142,10 +150,15 @@ def convert(md_path: Path, out: Path, latin: str, cjk: str) -> None:
 
     lines = md_path.read_text(encoding="utf-8").splitlines()
     i = 0
+    break_next = False
     while i < len(lines):
         line = lines[i]
         s = line.strip()
         if not s or s == "---":
+            i += 1
+            continue
+        if s == "<!-- pagebreak -->":  # the next heading starts a new page (no empty break paragraph)
+            break_next = True
             i += 1
             continue
         if s.startswith("|"):
@@ -155,21 +168,26 @@ def convert(md_path: Path, out: Path, latin: str, cjk: str) -> None:
                 i += 1
             add_table(doc, rows)
             continue
-        m = re.match(r"!\[[^\]]*\]\(([^)]+)\)", s)
+        m = re.match(r"!\[[^\]]*\]\(([^)]+)\)(\{width=([\d.]+)\})?", s)
         if m:
             par = doc.add_paragraph()
             par.alignment = WD_ALIGN_PARAGRAPH.CENTER
-            par.add_run().add_picture(str((md_path.parent / m.group(1)).resolve()), width=Inches(CONTENT_WIDTH_IN))
+            par.paragraph_format.space_after = Pt(0)
+            w = float(m.group(3)) if m.group(3) else CONTENT_WIDTH_IN
+            par.add_run().add_picture(str((md_path.parent / m.group(1)).resolve()), width=Inches(w))
             i += 1
             continue
         if s.startswith("#"):
             level = len(s) - len(s.lstrip("#"))
             text = s[level:].strip()
             if level == 1:
-                doc.add_paragraph(text, style="Title")
+                h = doc.add_paragraph(text, style="Title")
             else:
                 h = doc.add_paragraph(style="Heading 1" if level == 2 else "Heading 2")
                 add_inline(h, text)
+            if break_next:
+                h.paragraph_format.page_break_before = True
+                break_next = False
             i += 1
             continue
         if s.startswith(">"):
