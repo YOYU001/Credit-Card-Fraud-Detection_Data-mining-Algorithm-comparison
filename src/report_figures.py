@@ -67,7 +67,7 @@ def fig_protocol(out: Path) -> None:
     ax.text(4, -0.3, "CV training rows (resampling / scaling fit here only)", va="center", fontsize=7.2)
     ax.add_patch(Rectangle((45, -0.5), 3, 0.4, color=ps.SERIES[3], alpha=0.85, lw=0))
     ax.text(49, -0.3, "validation block (natural fraud ratio)", va="center", fontsize=7.2)
-    ax.set_title("Evaluation protocol (same for all three datasets)", fontsize=9.5)
+    ax.set_title("Evaluation protocol (same for all three datasets; block sizes are schematic)", fontsize=9.5)
     ps.save(fig, out / "fig1_protocol.png")
 
 
@@ -159,7 +159,7 @@ def fig_threshold_features(root: Path, out: Path) -> None:
                 a.text(j + (k - 1.5) * w, v + 0.015, f"{v:.3f}", ha="center", fontsize=6.6)
     a.set_xticks(range(3))
     a.set_xticklabels([DS_LABEL[d] for d in DATASETS])
-    a.set_ylim(0.5, 1.03)
+    a.set_ylim(0, 1.05)
     a.set_ylabel("Savings on test (1 − cost / fraud amount)")
     a.set_title("(a) Threshold rule, final XGBoost")
     a.legend(fontsize=6.6, loc="upper center", bbox_to_anchor=(0.5, -0.12), ncol=2)
@@ -196,6 +196,7 @@ COPIED = {  # report name: source under --root
     "fig5_paysim_volume.png": "eda/paysim/volume_over_time.png",
     "fig6_sparkov_shap.png": "final_model/sparkov/shap_beeswarm.png",
     "fig7_paysim_learning_curves.png": "learning_curves/paysim/learning_curves.png",
+    "fig8_sparkov_learning_curves.png": "learning_curves/sparkov/learning_curves.png",
     "figA1_stacking.png": "stacking/stacking.png",
     "figA2_sparkov_cv_shuffle.png": "cv_shuffle/sparkov/cv_shuffle.png",
     "figA3_paysim_shap.png": "final_model/paysim/shap_beeswarm.png",

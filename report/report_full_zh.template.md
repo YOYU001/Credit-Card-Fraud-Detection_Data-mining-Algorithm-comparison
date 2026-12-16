@@ -3,7 +3,7 @@
 ECE 50836 Introduction to Data Mining（Fall 2026）期末專題　｜　作者：〔姓名 / 學號〕
 
 > 這份是**完整版**，收錄這次所有實驗的結果，可以當作補充資料；4 頁的精簡版是 `report_draft_zh.docx`。
-> 表格裡的數字都是程式直接從 `results/` 的結果檔產生的（`src/build_full_report.py`），不是手抄的。
+> 除了表 1（資料集統計）、表 3（演算法設定）和表 13（最終模型）是手寫的，其他表格都是程式直接從 `results/` 的結果檔產生的（`src/build_full_report.py`），不是手抄的；手寫的三個表已經和結果檔核對過。
 > 數字寫法：「.968」= 0.968；「.796 ± .043」= 5 折交叉驗證的平均 ± 標準差。
 
 ## 1. 實驗目的
@@ -81,7 +81,7 @@ ECE 50836 Introduction to Data Mining（Fall 2026）期末專題　｜　作者�
 - **PaySim（12 個特徵）**
   - `log_amount`、`is_transfer`、小時（step mod 24，含 sin / cos）。
   - **7 個「收款帳戶過去的紀錄」**：是否為新帳戶、過去收款次數、過去 24 小時收款次數與金額、過去平均收款金額、本筆 / 平均、距上次收款多久。
-  - **四個餘額欄位不用**：被抓到的詐騙會被取消，所以餘額會透露答案。實測 99.5% 的詐騙「轉出金額 = 帳戶全部餘額」，正常交易只有 9.5%。
+  - **四個餘額欄位不用**：被抓到的詐騙會被取消，所以餘額會透露答案。實測 97.8% 的詐騙「轉出金額 = 帳戶全部餘額」（把帳戶轉光），正常交易幾乎沒有（0.0%）；另外 99.5% 的詐騙「交易前餘額 − 金額 = 交易後餘額」（帳目對得上），正常交易只有 9.5%。這個差異很可能是模擬程式記帳方式造成的（推測，沒有直接證據）。
   - `isFlaggedFraud`（模擬程式的規則，只有 16 筆）和 `nameOrig`（幾乎不會重複出現）也不用。
 
 ### 2.3 怎麼確保沒有偷看未來
@@ -160,7 +160,7 @@ ECE 50836 Introduction to Data Mining（Fall 2026）期末專題　｜　作者�
 - **損失**
   - 漏掉一筆詐騙損失其金額，每發一次警示花審核成本 C_a。
   - 節省率 = 1 − 總損失 / 詐騙總金額。
-  - 刷卡資料 C_a = 5；PaySim 金額約大 3,600 倍，所以 C_a = 18,000（在看到 PaySim 門檻結果前就定好）。
+  - 刷卡資料 C_a = 5，是事先假設的數字，另外測了 1～50；PaySim 金額約大 3,600 倍，所以 C_a = 18,000（在看到 PaySim 門檻結果前就定好）。
 
 ## 4. 實驗結果
 
@@ -202,12 +202,13 @@ ECE 50836 Introduction to Data Mining（Fall 2026）期末專題　｜　作者�
 
 **從結果看到什麼**
 - **XGBoost 在三個資料集的交叉驗證都是第一**，所以三個最終模型都是 XGBoost。RF、AdaBoost、MLP 緊追在後；LR、Naive Bayes 和兩個非監督方法在後段。
-- **ULB 前 6 名其實差不多**：test 只差 .033（MLP .798 到 AdaBoost .765），比交叉驗證的標準差還小。test 只有 97 筆詐騙，看不出明確贏家。
+- **ULB 前 6 名其實差不多**：test 只差 .033（MLP .798 到 AdaBoost .765），和交叉驗證的標準差（.03～.09）同一個量級。test 只有 97 筆詐騙，看不出明確贏家。
+- **PaySim 的交叉驗證和 test 分數不能直接比**：test 期間的詐騙比例（0.771%）是 train（0.178%）的 4 倍，亂猜的分數也跟著變高，所以表 4c 很多模型的 test 比交叉驗證高（例如 LR .140 → .324），不代表模型在 test 上變好。
 - **Sparkov 的分數隨資料量變好**：11 個模型的第 5 折都比第 1 折好。但部分原因是驗證資料的詐騙比例也變了（0.49% → 0.63%），所以另外用學習曲線確認（4.5 節）。
 - **PaySim 第 4 折大崩盤**：大部分模型掉到 .03～.17（RF .037、Decision Tree .032、KNN .037），XGBoost 還有 .348（原因見 4.10 節）。
 - **SVM 在 ULB 的 test（.781）比交叉驗證（.647）高很多**：換 10 組不同的 5 萬筆訓練資料，test 平均是 .757 ± .008，所以 .781 有點幸運。剩下的差距來自不同時期難度不同。
 - **ROC-AUC 和 Accuracy 會騙人**：ULB 上的 Naive Bayes ROC-AUC 有 .962，PR-AUC 卻只有 .050；所有模型的 Accuracy 都在 .98 以上。
-- **非監督方法在 ULB 用 F1 規則會失敗**：Isolation Forest 在 test 上 1 筆詐騙都沒抓到。交叉驗證選出的分數線換到 test 時期就不適用了。
+- **Isolation Forest 在 ULB 用 F1 規則會失敗**：它在 test 上 1 筆詐騙都沒抓到（Autoencoder 抓到 22 筆）。交叉驗證選出的分數線換到 test 時期就不適用了。
 
 ### 4.2 處理「詐騙太少」：重抽樣和加權
 
@@ -237,7 +238,7 @@ ECE 50836 Introduction to Data Mining（Fall 2026）期末專題　｜　作者�
   - ULB 的樹模型變化都在誤差範圍內。
   - Sparkov 的 RF 和 XGBoost 用 class weight、SMOTE、ADASYN 小幅變好（+.005～+.012，5 折都變好）。
   - PaySim 依交叉驗證全部變差。
-- **Undersampling 通常最差**，因為它丟掉了大部分正常交易：ULB 約 98%、Sparkov 約 94%。
+- **Undersampling 對 RF 和 XGBoost 最不利**（ULB 和 Sparkov），對 Sparkov 的 MLP 也是。它丟掉了大部分正常交易：ULB 約 98%、Sparkov 約 94%。例外：ULB 的 LR 和 MLP 用 undersampling 反而是四種方法中最好的。
 - **LR 在兩個資料集方向相反**：ULB 變好，Sparkov 大幅變差（class weight −.188）。LR 在 Sparkov 本來就學不好（4.1 節），加重詐騙後，一條直線被拉向詐騙，反而把很多正常的大額或深夜交易排到前面（這是推測，沒有驗證）。
 - **MLP 用 SMOTE / ADASYN 在 ULB 變差**（−.057 / −.055）：在 28 維的 PCA 空間裡人工產生的詐騙點不像真的。
 - **結論**：維持原本的比例，改用 PR-AUC 評估、再好好選分數線，比調整資料比例有效。
@@ -359,7 +360,7 @@ ECE 50836 Introduction to Data Mining（Fall 2026）期末專題　｜　作者�
 
 {{lc:paysim}}
 
-![圖 7](../results/learning_curves/sparkov/learning_curves.png)
+![圖 7](../results/report_figures/fig8_sparkov_learning_curves.png)
 
 **圖 7**　Sparkov 學習曲線。
 
@@ -483,13 +484,15 @@ ECE 50836 Introduction to Data Mining（Fall 2026）期末專題　｜　作者�
 
 {{stack:paysim}}
 
+> 注意：表 17 的 XGBoost 列和表 13 的最終模型，分數線不一樣（例如 Sparkov 3,697 vs 3,749 筆警示，PaySim 5,942 vs 8,262 筆）。原因是 stacking 的評估只用第 2～5 折的 OOF 分數來定分數線（為了和 stacking 模型用同樣的資料），最終模型則用第 1～5 折。兩者的 test PR-AUC 完全一樣。
+
 ![圖 12](../results/report_figures/figA1_stacking.png)
 
 **圖 12**　Stacking 和 XGBoost 的比較。
 
-- **Sparkov：小幅但穩定地變好。** 4 折都比 XGBoost 好，test +.008（信賴區間不含 0）。在「損失最小」的分數線下，誤報少了約 440 筆（−28%），還多抓 8 筆。進步來自合併 XGBoost 和 MLP；Autoencoder 的權重接近 0。直接平均反而比 XGBoost 差，因為很弱的 Autoencoder 也拿到一樣的權重。
-- **ULB：沒有穩定的進步。** 只有 2/4 折比較好，test 的進步只到 MLP 單獨的水準。
-- **PaySim：交叉驗證反而比較差**（.374 vs .393）。test 雖然 +.013，但在分數線下抓到的反而比較少，也比較不省錢。
+- **Sparkov：小幅但穩定地變好。** 4 折都比 XGBoost 好，test +.008（信賴區間不含 0）。同樣用「損失最小」規則時，誤報少了約 440 筆（−28%），還多抓 8 筆。進步來自合併 XGBoost 和 MLP；Autoencoder 的權重接近 0。直接平均反而比 XGBoost 差，因為很弱的 Autoencoder 也拿到一樣的權重。
+- **ULB：沒有穩定的進步。** 只有 2/4 折比較好，test 的進步只到 MLP 單獨的水準。表 17a 的信賴區間雖然不含 0，但它只反映 test 抽樣的雜訊（97 筆詐騙），沒有反映不同時期之間的不穩定，所以我們以交叉驗證為準。這裡 Autoencoder 拿到不小的權重（+0.44），但 C 的各個選項分數幾乎一樣，輸入的分數又彼此相關，所以個別權重不穩定。
+- **PaySim：交叉驗證反而比較差**（.374 vs .392）。test 雖然 +.013，但在分數線下抓到的反而比較少，也比較不省錢。
 - **結論**：只有 Sparkov 值得考慮，代價是要同時維護兩個模型。最終模型維持 XGBoost。
 
 ### 4.10 PaySim 第 4 折為什麼崩盤
@@ -506,9 +509,11 @@ ECE 50836 Introduction to Data Mining（Fall 2026）期末專題　｜　作者�
 
 ### 5.1 為什麼樹模型（尤其 XGBoost）最好？
 
+這裡的「最好」是指交叉驗證：三個資料集都是 XGBoost 第一。test 上前幾名的差距多在誤差內，ULB 和 PaySim 的 test 最高分分別是 MLP（.798）和 AdaBoost（.458）。
+
 - **詐騙通常是「幾個條件同時成立」**：金額大、在深夜、在特定類別、過去 24 小時突然刷很多（圖 9）。
   - 樹模型一層一層問「金額大嗎？是深夜嗎？是網購嗎？」，天生適合抓這種組合，也不怕金額有極端大的值。
-  - XGBoost 還會一輪一輪專門修正前面猜錯的交易，所以在 PaySim 資料突然變化時也最穩定。
+  - 在 PaySim 資料突然變化的第 4 折，XGBoost 也是最穩定的（.348，其他模型多在 .03～.17）。我們沒有找到確切原因：同樣是 boosting 的 AdaBoost 掉到 .100，所以不能只用「boosting 會修正錯誤」來解釋。
 - **MLP 緊追在後**：在 ULB 的 PCA 連續數值上表現很好（test .798）。
 
 ### 5.2 為什麼其他演算法比較差？
@@ -525,7 +530,7 @@ ECE 50836 Introduction to Data Mining（Fall 2026）期末專題　｜　作者�
 
 - **Sparkov（.97）**：模擬資料的規律性高，又能做消費習慣特徵。
 - **ULB（.80）**：欄位看不懂、只有 2 天、詐騙少，所以分數的誤差大。
-- **PaySim（.39）**：不用餘額後只剩金額、時間和收款帳戶紀錄，而且 99% 的收款帳戶以前沒收過詐騙的錢。用了餘額欄位就會接近 1.0。
+- **PaySim（.39）**：不用餘額後只剩金額、時間和收款帳戶紀錄，而且 99% 的交易，其收款帳戶以前沒收過詐騙的錢。用了餘額欄位就會接近 1.0。
 
 ### 5.4 資料會隨時間改變
 
@@ -542,7 +547,7 @@ ECE 50836 Introduction to Data Mining（Fall 2026）期末專題　｜　作者�
 - 三個資料集有兩個是模擬資料。
 - C_a 是假設值。
 - ULB 的詐騙太少，test 分數誤差大：例如 SVM 的 test PR-AUC，bootstrap 95% 區間是 .704～.852。
-- 部分模型因為速度限制只用了部分訓練資料：SVM 5 萬筆；KNN、AdaBoost、Autoencoder 20～30 萬筆。
+- 部分模型因為速度限制只用了部分訓練資料：SVM 在三個資料集都只用 5 萬筆；KNN、AdaBoost、Autoencoder 在 Sparkov 和 PaySim 只用 20～30 萬筆（ULB 全部使用）。
 - MLP 最多訓練 30 輪，有些情況訓練到上限才停。
 
 **未來方向**

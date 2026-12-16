@@ -66,22 +66,23 @@ def add_hyperlink(par, text: str, url: str, size: Pt | None) -> None:
 
 
 def add_inline(par, text: str, size: Pt | None = None, bold_all: bool = False, italic: bool = False) -> None:
-    text = text.replace("\\*", "*")
+    text = text.replace("\\*", "\x00")  # escaped '*' is literal: hide it from the markup regex
     for part in INLINE.split(text):
         if not part:
             continue
-        if part.startswith("**") and part.endswith("**"):
-            run = par.add_run(part[2:-2])
+        part = part.replace("\x00", "*") if not (part.startswith("**") and len(part) > 4) else part
+        if part.startswith("**") and part.endswith("**") and len(part) > 4:
+            run = par.add_run(part[2:-2].replace("\x00", "*"))
             run.bold = True
         elif part.startswith("`") and part.endswith("`"):
             run = par.add_run(part[1:-1])
             run.font.name = "Consolas"
-        elif part.startswith("["):
-            m = re.match(r"\[([^\]]+)\]\(([^)]+)\)", part)
+        elif part.startswith("[") and re.fullmatch(r"\[([^\]]+)\]\(([^)]+)\)", part):
+            m = re.fullmatch(r"\[([^\]]+)\]\(([^)]+)\)", part)
             add_hyperlink(par, m.group(1), m.group(2), size)
             continue
         else:
-            run = par.add_run(part)
+            run = par.add_run(part.replace("\x00", "*"))
             run.bold = bold_all or None
         run.italic = italic or None
         if size is not None:
@@ -98,8 +99,10 @@ def shade(cell, hex_fill: str) -> None:
 
 
 def add_table(doc, rows: list[list[str]]) -> None:
-    header, body = rows[0], rows[2:]  # rows[1] is the --- separator
-    ncol = len(header)
+    sep = len(rows) > 1 and all(re.fullmatch(r":?-+:?", c) for c in rows[1] if c)
+    header, body = rows[0], rows[2:] if sep else rows[1:]
+    ncol = max(len(r) for r in [header] + body)
+    header = header + [""] * (ncol - len(header))
     size = Pt(8) if ncol >= 8 else Pt(9)
     table = doc.add_table(rows=1 + len(body), cols=ncol)
     table.style = "Table Grid"
@@ -196,7 +199,8 @@ def convert(md_path: Path, out: Path, latin: str, cjk: str) -> None:
             level = len(s) - len(s.lstrip("#"))
             text = s[level:].strip()
             if level == 1:
-                h = doc.add_paragraph(text, style="Title")
+                h = doc.add_paragraph(style="Title")
+                add_inline(h, text)
             else:
                 h = doc.add_paragraph(style="Heading 1" if level == 2 else "Heading 2")
                 add_inline(h, text)
@@ -208,7 +212,7 @@ def convert(md_path: Path, out: Path, latin: str, cjk: str) -> None:
         if s.startswith(">"):
             par = doc.add_paragraph()
             par.paragraph_format.left_indent = Inches(0.3)
-            add_inline(par, s.lstrip("> ").strip(), size=Pt(9.5), italic=True)
+            add_inline(par, re.sub(r"^>\s?", "", s).strip(), size=Pt(9.5), italic=True)
             i += 1
             continue
         indent = (len(line) - len(line.lstrip(" "))) // 2
