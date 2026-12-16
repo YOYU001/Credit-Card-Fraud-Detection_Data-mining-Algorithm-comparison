@@ -6,7 +6,7 @@ Instructions for any AI coding agent (Claude, Codex, Cursor, Copilot, …) worki
 
 **Course**: ECE 50836 Introduction to Data Mining (Purdue, Fall 2026), final project, individual.
 **Topic**: Credit card fraud detection: a comparison of data mining algorithms on imbalanced, time-ordered transaction data.
-**Deliverable**: a 2–4 page report, submitted as `Final_project.pdf` or `Final_project.docx`, due **2026-12-19 23:59** on Brightspace.
+**Deliverable**: a 2–4 page report, `project.pdf` or `project.docx`, due **2026-12-19 23:59** on Brightspace.
 
 The report must contain: Introduction, Formulation (task, input, output), Datasets (source, statistics, preprocessing), Algorithm, Experiments (metrics + case studies), and the **AI usage disclosure statement** (copy the question from the assignment verbatim and answer it). It must read like an engineering paper: describe the data and **exactly how every model was evaluated** (split, CV, hyperparameter search space, chosen parameters, threshold rule, metrics). Raw data and computation logs are not needed in the report.
 

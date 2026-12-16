@@ -310,4 +310,4 @@ Design decisions (2026-12-15; EDA `results/eda/paysim/`):
 
 ## Next step
 
-Submit the 4-page report (`report/report_short_en.pdf` or `.docx`, saved locally as `report/Final_project.pdf` / `report/Final_project.docx`) on Brightspace by 2026-12-19 23:59 (US time). AI usage statement and name confirmed by the author (2026-12-16).
+Submit the 4-page report (`report/report_short_en.pdf` or `.docx`, saved locally as `report/project.pdf` / `report/project.docx`, with page numbers; AI statement, a short case study, algorithm rationale and final XGBoost settings moved into the 4-page body on 2026-12-16) on Brightspace by 2026-12-19 23:59 (US time). AI usage statement and name confirmed by the author (2026-12-16).
