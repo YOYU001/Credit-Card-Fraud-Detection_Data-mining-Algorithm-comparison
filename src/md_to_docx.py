@@ -105,8 +105,23 @@ def add_table(doc, rows: list[list[str]]) -> None:
     table.style = "Table Grid"
     table.alignment = WD_TABLE_ALIGNMENT.CENTER
     table.autofit = False
-    weight = [max(4, min(36, max(len(re.sub(r"\]\([^)]+\)|[*`\[]", "", row[c] if c < len(row) else ""))
-                                 for row in [header] + body))) for c in range(ncol)]
+    def disp(t: str) -> int:  # display width: CJK / full-width characters count double
+        t = re.sub(r"\]\([^)]+\)|[*`\[]", "", t)
+        return sum(2 if ord(ch) > 0x2E7F else 1 for ch in t)
+
+    weight = []
+    for c in range(ncol):
+        body_w = max([disp(row[c]) for row in body if c < len(row)] or [0])
+        head_w = min(disp(header[c]), 12)  # long headers may wrap
+        weight.append(min(22 if ncol >= 8 else 36, max(8, body_w + 2, head_w)))
+    tblpr = table._tbl.tblPr
+    mar = OxmlElement("w:tblCellMar")  # narrow left/right cell padding (0.04 in)
+    for side in ("left", "right"):
+        el = OxmlElement(f"w:{side}")
+        el.set(qn("w:w"), "58")
+        el.set(qn("w:type"), "dxa")
+        mar.append(el)
+    tblpr.append(mar)
     widths = [Inches(CONTENT_WIDTH_IN * w / sum(weight)) for w in weight]
     for r, cells in enumerate([header] + body):
         for c in range(ncol):
