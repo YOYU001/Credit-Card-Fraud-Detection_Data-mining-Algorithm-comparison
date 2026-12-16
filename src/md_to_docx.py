@@ -98,7 +98,10 @@ def shade(cell, hex_fill: str) -> None:
     tcpr.append(shd)
 
 
-def add_table(doc, rows: list[list[str]]) -> None:
+WIDTHS_RE = re.compile(r"<!--\s*widths:\s*([\d.,\s]+)-->")
+
+
+def add_table(doc, rows: list[list[str]], fixed: list[float] | None = None) -> None:
     sep = len(rows) > 1 and all(re.fullmatch(r":?-+:?", c) for c in rows[1] if c)
     header, body = rows[0], rows[2:] if sep else rows[1:]
     ncol = max(len(r) for r in [header] + body)
@@ -117,6 +120,8 @@ def add_table(doc, rows: list[list[str]]) -> None:
         body_w = max([disp(row[c]) for row in body if c < len(row)] or [0])
         head_w = min(disp(header[c]), 12)  # long headers may wrap
         weight.append(min(22 if ncol >= 8 else 36, max(8, body_w + 2, head_w)))
+    if fixed and len(fixed) == ncol:  # explicit <!-- widths: ... --> hint overrides the heuristic
+        weight = fixed
     tblpr = table._tbl.tblPr
     mar = OxmlElement("w:tblCellMar")  # narrow left/right cell padding (0.04 in)
     for side in ("left", "right"):
@@ -136,7 +141,10 @@ def add_table(doc, rows: list[list[str]]) -> None:
             add_inline(par, cells[c] if c < len(cells) else "", size=size, bold_all=(r == 0))
             if r == 0:
                 shade(cell, "E8EEF7")
-    doc.add_paragraph().paragraph_format.space_after = Pt(2)
+    gap = doc.add_paragraph()  # small spacer after the table (4 pt line, not a full 11 pt empty line)
+    gap.paragraph_format.space_after = Pt(0)
+    gap.paragraph_format.line_spacing = Pt(4)
+    gap.add_run().font.size = Pt(4)
 
 
 def split_row(line: str) -> list[str]:
@@ -169,6 +177,7 @@ def convert(md_path: Path, out: Path, latin: str, cjk: str) -> None:
     lines = md_path.read_text(encoding="utf-8").splitlines()
     i = 0
     break_next = False
+    widths_hint = None
     while i < len(lines):
         line = lines[i]
         s = line.strip()
@@ -179,18 +188,30 @@ def convert(md_path: Path, out: Path, latin: str, cjk: str) -> None:
             break_next = True
             i += 1
             continue
+        mw = WIDTHS_RE.fullmatch(s)
+        if mw:  # relative column widths for the next table
+            widths_hint = [float(x) for x in mw.group(1).split(",") if x.strip()]
+            if not widths_hint or min(widths_hint) <= 0:
+                raise SystemExit(f"bad widths hint: {s}")
+            i += 1
+            continue
         if s.startswith("|"):
             rows = []
             while i < len(lines) and lines[i].strip().startswith("|"):
                 rows.append(split_row(lines[i]))
                 i += 1
-            add_table(doc, rows)
+            if widths_hint and len(widths_hint) != max(len(r) for r in rows):
+                print(f"warning: widths hint has {len(widths_hint)} values, table has {max(len(r) for r in rows)} columns")
+            add_table(doc, rows, widths_hint)
+            widths_hint = None
             continue
+        widths_hint = None  # a widths hint applies only to a table that directly follows it
         m = re.match(r"!\[[^\]]*\]\(([^)]+)\)(\{width=([\d.]+)\})?", s)
         if m:
             par = doc.add_paragraph()
             par.alignment = WD_ALIGN_PARAGRAPH.CENTER
             par.paragraph_format.space_after = Pt(0)
+            par.paragraph_format.keep_with_next = True  # keep the figure on the page of its caption
             w = float(m.group(3)) if m.group(3) else CONTENT_WIDTH_IN
             par.add_run().add_picture(str((md_path.parent / m.group(1)).resolve()), width=Inches(w))
             i += 1
@@ -230,6 +251,9 @@ def convert(md_path: Path, out: Path, latin: str, cjk: str) -> None:
             par = doc.add_paragraph()
             if indent:
                 par.paragraph_format.left_indent = Inches(0.3 * indent)
+            nxt = next((x.strip() for x in lines[i + 1:] if x.strip()), "")
+            if re.match(r"\*\*(表|Table) ", s) and (nxt.startswith("|") or WIDTHS_RE.fullmatch(nxt)):
+                par.paragraph_format.keep_with_next = True  # table caption stays with its table
             add_inline(par, s)
         i += 1
     out.parent.mkdir(parents=True, exist_ok=True)

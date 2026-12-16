@@ -19,3 +19,7 @@ __pycache__/
 .ipynb_checkpoints/
 .venv/
 logs/
+
+# Reports: only the full English PDF is published; drafts, Word files and sources stay local
+report/*
+!report/report_full_en.pdf

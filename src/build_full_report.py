@@ -6,7 +6,8 @@ result files, so the full report cannot drift from the experiments. Placeholders
 
 Usage (repo root):
   python src/build_full_report.py report/report_full_zh.template.md report/report_full_zh.md [--root results]
-then convert with src/md_to_docx.py.
+  python src/build_full_report.py report/report_full_en.template.md report/report_full_en.md --lang en
+then convert with src/md_to_docx.py. With --lang en, table headers and labels are translated through EN.
 """
 from __future__ import annotations
 
@@ -33,6 +34,42 @@ CELL_COLS = {"group": "類別", "n": "筆數", "median score": "分數中位數"
              "median hour": "小時中位數", "share TRANSFER": "TRANSFER 比例", "share hour 0-7": "0–7 時比例",
              "share new destination": "新收款帳戶比例", "median dest_n_24h": "收款帳戶過去 24h 筆數中位數",
              "share: no earlier fraud to dest": "收款帳戶之前沒有詐騙的比例"}
+EN = {  # Chinese table labels -> English, used with --lang en
+    "max-F1（合併 OOF）": "max-F1 (pooled OOF)", "max-F1（各折中位數）": "max-F1 (fold median)", "損失最小": "cost-min",
+    "分數 × 金額": "score × amount", "固定警示比例 0.5%": "fixed alert rate 0.5%", "test oracle（參考）": "test oracle (ref.)",
+    "折": "Fold", "訓練筆數": "Train rows", "訓練詐騙數": "Train frauds", "訓練詐騙比例": "Train fraud %",
+    "驗證筆數": "Val rows", "驗證詐騙數": "Val frauds",
+    "驗證詐騙比例（= 亂猜的 PR-AUC，以百分比表示）": "Val fraud % (= random-guess PR-AUC, in %)",
+    "演算法": "Algorithm", "選定參數": "Chosen params", "抓到 / 誤報 / 漏掉": "Caught / false alarms / missed",
+    "不處理": "None", "模型": "Model", "方法": "Method", "CV 變化": "CV change", "Test 變化": "Test change",
+    "規則": "Rule", "警示數": "Alerts", "警示比例 %": "Alert rate %", "節省率": "Savings",
+    "損失最小的警示數": "Alerts (cost-min)", "合併 OOF（採用）": "Pooled OOF (used)", "test 最佳": "Test best",
+    "特徵（群組）": "Feature (group)", "平均 SHAP 絕對值（隨機交易）": "Mean abs. SHAP (random txns)",
+    "平均 SHAP 絕對值（詐騙）": "Mean abs. SHAP (frauds)", "打亂後 PR-AUC 下降": "PR-AUC drop when permuted",
+    "gain 佔比": "Gain share", "拿掉過去紀錄": "No history features", "加回餘額欄位": "+ balance columns",
+    "版本": "Variant", "CV（全部特徵）": "CV (all features)", "CV（此版本）": "CV (variant)", "變差的折數": "Folds worse",
+    "Test（全部）": "Test (all)", "Test（此版本）": "Test (variant)",
+    "比 XGBoost 好的折數": "Folds better than XGBoost", "Test 差距 vs XGBoost（95% CI）": "Test diff vs XGBoost (95% CI)",
+    "抓到 / 誤報 / 漏掉（損失最小）": "Caught / false alarms / missed (cost-min)",
+    "依時間 CV": "Time-ordered CV", "依時間 − test": "Time-ordered − test", "依時間最後一折": "Time-ordered last fold",
+    "打亂 CV": "Shuffled CV", "打亂 − test": "Shuffled − test", "打亂（同卡同組）": "Shuffled (grouped by card)",
+    "同卡同組 − test": "Grouped − test", "隨機": "random", "最近": "recent", "抽樣方式": "Sampling",
+    "模型 / 方法": "Model / method",
+    "Test PR-AUC（詐騙加權回 train 比例 0.178%）": "Test PR-AUC (frauds reweighted to train rate 0.178%)",
+    "Test 前半（第 549 小時以前）": "Test first half (before hour 549)",
+    "Test 後半（第 549 小時之後）": "Test second half (after hour 549)",
+}
+LANG = "zh"
+
+
+def tr(v):
+    """Translate a Chinese label to English when --lang en; other values unchanged."""
+    if LANG != "en" or not isinstance(v, str):
+        return v
+    v = EN.get(v, v)
+    return re.sub(r"^第 (\d+) 折$", r"Fold \1", v)
+
+
 NUM_STR = re.compile(r"^[+-]?0\.\d+( ± 0\.\d+)?$")
 
 
@@ -63,9 +100,9 @@ def drop0(s: str) -> str:
 
 def md(df: pd.DataFrame) -> str:
     cols = list(df.columns)
-    out = ["| " + " | ".join(str(c) for c in cols) + " |", "|" + "---|" * len(cols)]
+    out = ["| " + " | ".join(str(tr(c)) for c in cols) + " |", "|" + "---|" * len(cols)]
     for _, r in df.iterrows():
-        out.append("| " + " | ".join(fmt(r[c]) for c in cols) + " |")
+        out.append("| " + " | ".join(fmt(tr(r[c])) for c in cols) + " |")
     return "\n".join(out)
 
 
@@ -159,7 +196,7 @@ def t_cell(root: Path, ds: str) -> str:
     for c in df.columns:  # integer-valued medians (counts, hours) print without decimals
         if df[c].dtype.kind == "f" and (df[c].dropna() % 1 == 0).all() and df[c].abs().max() >= 1:
             df[c] = df[c].astype("Int64")
-    return md(df.rename(columns=CELL_COLS))
+    return md(df if LANG == "en" else df.rename(columns=CELL_COLS))  # source columns are already English
 
 
 def t_abl(root: Path, ds: str) -> str:
@@ -229,7 +266,10 @@ def main() -> None:
     ap.add_argument("template", type=Path)
     ap.add_argument("out", type=Path)
     ap.add_argument("--root", type=Path, default=Path("results"))
+    ap.add_argument("--lang", choices=["zh", "en"], default="zh", help="language of table headers and labels")
     args = ap.parse_args()
+    global LANG
+    LANG = args.lang
     text = args.template.read_text(encoding="utf-8")
 
     def repl(m: re.Match) -> str:

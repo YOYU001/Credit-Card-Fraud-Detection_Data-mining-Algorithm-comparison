@@ -17,7 +17,7 @@ Due: **2026-12-19 23:59 US time** (Brightspace) = 2026-12-20 in Taiwan, where th
 | 8 | Final model + cost sensitivity, SHAP / permutation importance, case studies (TP/TN/FP/FN, largest FN), history-feature ablation: `src/final_model.py`, `src/ablation.py` | ✅ Done (2026-12-14) |
 | 9 | Stacking (last experiment) | ✅ Done (2026-12-15) |
 | 10 | PaySim as 3rd dataset, full version (user decision 2026-12-15): download, EDA, preprocessing + leakage check, step 6–9 experiments, balance-column demo: `src/eda_paysim.py`, `src/preprocess.py`, skill `leakage-check` (`check_paysim_leakage.py`) | ✅ Done |
-| 11 | Write report (2–4 pages) + AI usage statement | 🔄 Chinese draft `report/report_draft_zh.md` (2026-12-15), figures `results/report_figures/` (`src/report_figures.py`); waiting for user review, then English version |
+| 11 | Write report (2–4 pages) + AI usage statement | ✅ Short report (4-page body + appendices) in Chinese and English, Word + PDF: `report/report_short_zh.*`, `report/report_short_en.*`; full results report in Chinese and English: `report/report_full_zh.*`, `report/report_full_en.*` (built by `src/build_full_report.py`, `--lang en` for English). Only `report/report_full_en.pdf` is on GitHub (2026-12-16) |
 
 ## Decision log
 
@@ -45,6 +45,8 @@ Due: **2026-12-19 23:59 US time** (Brightspace) = 2026-12-20 in Taiwan, where th
 - 2026-12-14: **Final model** (fixed before any case study, user request): XGBoost (step-6 best params, max_depth 8), natural class ratio, decision = cost-minimising global threshold at C_a = 5 chosen on OOF scores (`cost_global`). Kept the simple score threshold as the main rule; the amount-aware rule (score × amount) is reported next to it in the sensitivity analysis. Reasons are a priori or validation-based: best or near-best CV PR-AUC; no large CV gain from rebalancing (7a); the cost rule targets the business objective, with C_a = 5 assumed in advance. The 7b rule comparison was scored on test, so the report must call it a post-hoc confirmation, not the basis of the choice. The threshold value comes from OOF only.
 - 2026-12-14 (user): ULB keeps the cost_global rule; the amount-aware rule is only a post-hoc observation / future direction in the report.
 - 2026-12-15: Stacking (step 9) set-up per user request: diverse bases (XGBoost + MLP + Autoencoder), meta-learner trained on OOF scores only, compared with the best single model. Result: small consistent gain on Sparkov, none reliable on ULB; the final model stays XGBoost.
+- 2026-12-16 (user): GitHub shows only the full English report PDF (`report/report_full_en.pdf`, linked at the top of README.md); every other file in `report/` (drafts, Chinese versions, Word files, Markdown sources, which contain the author's name) is git-ignored and kept locally. README rewritten as a portfolio page (key results, figures, methods, reproduce commands).
+- 2026-12-16: Short report body fitted to 4 pages without smaller type or margins: table/figure keep-with-next, column-width hints (`<!-- widths: ... -->` in `src/md_to_docx.py`), a 4 pt spacer after tables, and three small cuts (MLP .798 sentence in Section 4, "so the final model stays XGBoost" in Table 4, shorter SVM footnote).
 
 ## Baseline results (step 6, test PR-AUC; CV mean ± std in brackets)
 
@@ -308,4 +310,4 @@ Design decisions (2026-12-15; EDA `results/eda/paysim/`):
 
 ## Next step
 
-Step 11: the report (2–4 pages + AI usage statement), using `Progress.md` sections "Step 6"–"Step 10" and "Report notes".
+Submit the 4-page report (`report/report_short_en.pdf` or `.docx`, renamed `project.pdf` / `project.docx`) on Brightspace by 2026-12-19 23:59 (US time). Before submitting: the author confirms the AI usage statement and the name on the title line.
